@@ -142,12 +142,12 @@ function _parseSignal(signal_e::XMLElement, where_str::AbstractString)
         return isnothing(id) ? m :
             MediatorSignal(m.decreasing_signal, m.increasing_signal, m.min, m.base, m.max, m.mediator; id=id)
     elseif canonical_composite == "aggregator"
-        agg, _ = _parseAggregatorBody(signal_e, "nested aggregator signal in $where_str")
-        # _parseAggregatorBody already attached id from the wrapper <signal>'s
-        # parent element; for a nested <signal type="aggregator"> the id lives
-        # on the <signal> wrapper, not on a separate inner element, so re-emit.
-        return isnothing(id) ? agg :
-            AggregatorSignal(agg.signals, agg.aggregator; id=id)
+        agg, max_response = _parseAggregatorBody(signal_e, "nested aggregator signal in $where_str")
+        # A nested <signal type="aggregator"> keeps its own <max_response> on
+        # the AggregatorSignal (a mediator branch's lives on the MediatorSignal
+        # instead). Re-emit with the wrapper <signal>'s id as well.
+        return AggregatorSignal(agg.signals, agg.aggregator;
+                                id=id, max_response=max_response)
     end
 
     canonical_elem = _match(raw_type, _ELEMENTARY_TYPES)

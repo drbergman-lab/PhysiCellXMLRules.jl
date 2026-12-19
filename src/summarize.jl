@@ -81,7 +81,9 @@ end
 
 function _summarizeSignal(io::IO, agg::AggregatorSignal, depth::Int)
     pad = "  "^depth
-    println(io, pad, "nested aggregator  [aggregator=", agg.aggregator, "]")
+    extras = ["aggregator=$(agg.aggregator)"]
+    isnothing(agg.max_response) || push!(extras, "max_response=$(agg.max_response)")
+    println(io, pad, "nested aggregator  [", join(extras, ", "), "]")
     for s in agg.signals
         _summarizeSignal(io, s, depth + 1)
     end

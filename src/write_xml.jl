@@ -119,8 +119,8 @@ struct HeavisideSignal <: AbsoluteSignal
 end
 
 """
-    AggregatorSignal(signals, aggregator="multivariate_hill")
-    AggregatorSignal(signal; aggregator="multivariate_hill")
+    AggregatorSignal(signals, aggregator="multivariate_hill"; id=nothing, max_response=nothing)
+    AggregatorSignal(signal; aggregator="multivariate_hill", id=nothing, max_response=nothing)
 
 A signal that combines a vector of constituent signals into a single value.
 The `aggregator` string selects the reduction.
@@ -142,18 +142,26 @@ Supported aggregators (with their formulas; `xᵢ` is the i-th constituent signa
 
 Names are case-insensitive and treat space/underscore as equivalent
 (`multivariate hill` ≡ `multivariate_hill`).
+
+The optional `max_response` keyword holds the `<max_response>` of a nested
+`<signal type="aggregator">` so it survives a parse → write round trip. For
+the aggregator that forms a mediator's `<decreasing_signals>` or
+`<increasing_signals>` branch, the branch's `<max_response>` lives on the
+[`MediatorSignal`](@ref) (`min` / `max`) instead, and this field stays
+`nothing`.
 """
 struct AggregatorSignal <: AbstractSignal
     signals::Vector{<:AbstractSignal}
     aggregator::String
     id::Union{Nothing,Int}
-    function AggregatorSignal(signals::Vector{<:AbstractSignal}, aggregator::AbstractString="multivariate_hill"; id::Union{Nothing,Integer}=nothing)
+    max_response::Union{Nothing,Float64}
+    function AggregatorSignal(signals::Vector{<:AbstractSignal}, aggregator::AbstractString="multivariate_hill"; id::Union{Nothing,Integer}=nothing, max_response::Union{Nothing,Real}=nothing)
         possible_aggregators = ["multivariate hill", "multivariate_hill", "sum", "product", "mean", "min", "max", "median", "geometric mean", "geometric_mean", "first", "custom"]
         @assert aggregator in possible_aggregators "Aggregator must be one of $(join("'" .* possible_aggregators .* "'", ", ", ", or "))"
-        new(signals, aggregator, isnothing(id) ? nothing : Int(id))
+        new(signals, aggregator, isnothing(id) ? nothing : Int(id), isnothing(max_response) ? nothing : Float64(max_response))
     end
-    function AggregatorSignal(signal::AbstractSignal; aggregator::AbstractString="multivariate_hill", id::Union{Nothing,Integer}=nothing)
-        return AggregatorSignal([signal], aggregator; id=id)
+    function AggregatorSignal(signal::AbstractSignal; aggregator::AbstractString="multivariate_hill", id::Union{Nothing,Integer}=nothing, max_response::Union{Nothing,Real}=nothing)
+        return AggregatorSignal([signal], aggregator; id=id, max_response=max_response)
     end
 end
 
@@ -479,6 +487,8 @@ end
 
 function fillSignalElement!(e::XMLElement, signal::AggregatorSignal, max_response::Union{Nothing,Float64}=nothing)
     validateOrWriteElement!(e, "aggregator", signal.aggregator)
+    #! a mediator branch passes its min/max in; a nested aggregator carries its own
+    max_response = something(max_response, signal.max_response, Some(nothing))
     isnothing(max_response) || validateOrWriteElement!(e, "max_response", max_response)
     for signal in signal.signals
         addSignalElement!(e, signal)

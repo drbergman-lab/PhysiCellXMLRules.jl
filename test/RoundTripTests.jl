@@ -106,3 +106,86 @@ end
     sigs = round[1].behaviors[1].signal.increasing_signal.signals
     @test sort([s.id for s in sigs]) == [7, 12]
 end
+
+@testset "nested aggregator <max_response> — parse → write → parse" begin
+    xml = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <behavior_rulesets>
+      <behavior_ruleset name="cell">
+        <behavior name="cycle entry">
+          <base_value>0.0</base_value>
+          <increasing_signals>
+            <aggregator>sum</aggregator>
+            <max_response>1.0</max_response>
+            <signal type="aggregator">
+              <aggregator>max</aggregator>
+              <max_response>0.25</max_response>
+              <signal name="oxygen" type="partial_hill">
+                <half_max>5.0</half_max>
+                <hill_power>2.0</hill_power>
+                <applies_to_dead>0</applies_to_dead>
+              </signal>
+            </signal>
+            <signal type="aggregator">
+              <aggregator>min</aggregator>
+              <signal name="pressure" type="identity">
+                <applies_to_dead>0</applies_to_dead>
+              </signal>
+            </signal>
+          </increasing_signals>
+        </behavior>
+      </behavior_ruleset>
+    </behavior_rulesets>
+    """
+    mktempdir() do dir
+        src = joinpath(dir, "nested_max_response.xml")
+        write(src, xml)
+
+        nested = parseRulesXML(src)[1].behaviors[1].signal.increasing_signal.signals
+        @test nested[1] isa PhysiCellXMLRules.AggregatorSignal
+        @test nested[1].aggregator == "max"
+        @test nested[1].max_response == 0.25
+        @test isnothing(nested[2].max_response)
+
+        out = joinpath(dir, "nested_max_response_roundtrip.xml")
+        writeXMLRules(out, parseRulesXML(src); force=true)
+        round = parseRulesXML(out)
+        m = round[1].behaviors[1].signal
+        @test m.max == 1.0                       # branch max_response unchanged
+        @test isnothing(m.increasing_signal.max_response)
+        nested_rt = m.increasing_signal.signals
+        @test [s.aggregator for s in nested_rt] == ["max", "min"]
+        @test nested_rt[1].max_response == 0.25
+        @test isnothing(nested_rt[2].max_response)
+        @test count("<max_response>", read(out, String)) == 2
+
+        io = IOBuffer()
+        summarizeRulesXML(io, out)
+        @test occursin("nested aggregator  [aggregator=max, max_response=0.25]", String(take!(io)))
+
+        html_path = joinpath(dir, "nested_max_response.html")
+        exportInteractiveHTML(html_path, out)
+        @test occursin("\"max_response\":0.25", read(html_path, String))
+    end
+end
+
+@testset "nested aggregator <max_response> — hand-built tree" begin
+    s = PhysiCellXMLRules.IdentitySignal("pressure", false)
+    nested = PhysiCellXMLRules.AggregatorSignal(s; aggregator="sum", max_response=2)
+    @test nested.max_response === 2.0
+    @test isnothing(PhysiCellXMLRules.AggregatorSignal(s).max_response)
+
+    m = PhysiCellXMLRules.MediatorSignal(
+        PhysiCellXMLRules.AggregatorSignal(PhysiCellXMLRules.AbstractSignal[]),
+        PhysiCellXMLRules.AggregatorSignal(PhysiCellXMLRules.AbstractSignal[nested]),
+        nothing, 0.0, 1.0,
+    )
+    rulesets = [BehaviorRuleset("cell", [PhysiCellXMLRules.Behavior("custom:sample", m)])]
+    mktempdir() do dir
+        out = joinpath(dir, "nested_max_response_built.xml")
+        writeXMLRules(out, rulesets; force=true)
+        round_nested = parseRulesXML(out)[1].behaviors[1].signal.increasing_signal.signals[1]
+        @test round_nested isa PhysiCellXMLRules.AggregatorSignal
+        @test round_nested.max_response == 2.0
+    end
+end
