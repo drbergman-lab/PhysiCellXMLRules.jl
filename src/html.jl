@@ -112,7 +112,7 @@ function _signalToJSON(s::ElementarySignal)
     )
 end
 function _signalToJSON(s::AggregatorSignal)
-    return Dict{String,Any}("kind" => "composite", "composite" => "aggregator", "aggregator" => s.aggregator, "id" => s.id)
+    return Dict{String,Any}("kind" => "composite", "composite" => "aggregator", "aggregator" => s.aggregator, "max_response" => s.max_response, "id" => s.id)
 end
 function _signalToJSON(s::MediatorSignal)
     return Dict{String,Any}("kind" => "composite", "composite" => "mediator", "mediator" => s.mediator, "id" => s.id)

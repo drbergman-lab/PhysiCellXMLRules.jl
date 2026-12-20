@@ -11,3 +11,4 @@
 /test/*.csv
 /test/*.xml
 /test/*.html
+.claude/
