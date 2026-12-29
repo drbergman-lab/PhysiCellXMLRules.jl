@@ -118,7 +118,8 @@
     <xs:annotation>
       <xs:documentation>Value of the `type` attribute on a
         &lt;signal&gt; element. Elementary kinds (partial_hill, hill,
-        identity, linear, heaviside) describe a transformer; composite
+        identity, linear, heaviside) describe a transformer; step and
+        switch are synonyms of heaviside; composite
         kinds (aggregator, mediator) describe a nested sub-tree.</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:string">
@@ -133,6 +134,10 @@
       <xs:enumeration value="Linear"/>
       <xs:enumeration value="heaviside"/>
       <xs:enumeration value="Heaviside"/>
+      <xs:enumeration value="step"/>
+      <xs:enumeration value="Step"/>
+      <xs:enumeration value="switch"/>
+      <xs:enumeration value="Switch"/>
       <xs:enumeration value="aggregator"/>
       <xs:enumeration value="mediator"/>
     </xs:restriction>

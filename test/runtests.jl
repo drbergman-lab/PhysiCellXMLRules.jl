@@ -10,9 +10,11 @@ end
 @testset "PhysiCellXMLRules.jl" begin
     include("./WriteRulesTests.jl")
     include("./ExportRulesTests.jl")
+    include("./RuleSpecTests.jl")
     include("./ParseRulesTests.jl")
     include("./ValidateRulesTests.jl")
     include("./SummarizeRulesTests.jl")
+    include("./FormulaTests.jl")
     include("./EvaluateRulesTests.jl")
     include("./RecipesTests.jl")
     include("./HTMLTests.jl")

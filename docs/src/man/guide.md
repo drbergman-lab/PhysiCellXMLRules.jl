@@ -112,6 +112,30 @@ change `r` rather than a behavior value. You can override the mediator's
 stored max/base/max-response per call (`b_min=`, `b_base=`, `b_max=`) to
 explore "what would happen if …" without mutating the tree.
 
+## Using the standard in a simulator
+
+A program that reads rules into its own types can take the names, checks, and
+formulas of the standard from this package. All of them act on plain strings
+and numbers.
+
+```julia
+canonicalSignalType("Step")                      # "heaviside"
+elementNames("linear").required                  # ("signal_min", "signal_max", "applies_to_dead")
+
+issues = validateHillParameters(0.5, 4; location="signal 'pressure'")
+throwOnError(issues)                             # ArgumentError if any issue is an error
+
+x = partialHillResponse(0.7, 0.5, 4)
+U = aggregateResponse(Val(:multivariate_hill), (x,))
+mediateResponse(Val(:decreasing_dominant), 0.0, U, 0.0, 1.0, 5.0)
+```
+
+`aggregateResponse` and `mediateResponse` also accept a name as a string. The
+`Val` form selects the formula at compile time, for use in inner loops.
+
+[`evaluateBehavior`](@ref) uses the same formulas except when a Hill response
+is out of range: see [Response formulas](../lib/formulas.md).
+
 ## Dose-response plots (Plots.jl recipe)
 
 Load `Plots` and a behavior becomes plottable directly:
