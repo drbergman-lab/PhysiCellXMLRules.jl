@@ -1,6 +1,6 @@
 module PhysiCellXMLRules
 
-using BehaviorRules
+using Reexport
 
 #=
 The rules themselves are those of BehaviorRules.jl: the names, the checks, the
@@ -9,9 +9,7 @@ PhysiCell's CSV rules to and from them and adds tools for looking at rules.
 Everything BehaviorRules exports is exported here too, so `using
 PhysiCellXMLRules` is enough to build, read, and evaluate rules.
 =#
-for name in names(BehaviorRules)
-    name === :BehaviorRules || @eval export $name
-end
+@reexport using BehaviorRules
 
 include("rules.jl")
 include("csv.jl")

@@ -7,6 +7,7 @@ version = "0.4.0"
 BehaviorRules = "c7809309-64f3-4698-bfc4-60f6a27be41f"
 CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+Reexport = "189a3867-3050-52da-a836-e630ba90ab69"
 
 [weakdeps]
 RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
@@ -20,6 +21,7 @@ CSV = "0.10.15, 1"
 DataFrames = "1.7.0"
 LightXML = "0.9.1"
 RecipesBase = "1"
+Reexport = "1"
 julia = "1.10"
 
 [extras]
