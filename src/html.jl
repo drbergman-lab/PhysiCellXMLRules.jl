@@ -132,7 +132,7 @@ function _signalToJSON(s::AbstractSignal, id)
     )
 end
 
-_signalParams(s::Union{PartialHill,Hill}) = Dict{String,Any}("half_max"=>halfMax(s), "hill_power"=>s.hill_power)
+_signalParams(s::Union{PartialHill,Hill}) = Dict{String,Any}("half_max"=>s.half_max, "hill_power"=>s.hill_power)
 _signalParams(::AbstractSignal)   = Dict{String,Any}()
 _signalParams(s::Linear)          = Dict{String,Any}("signal_min"=>s.signal_min, "signal_max"=>s.signal_max, "direction"=>_direction(s.increasing))
 _signalParams(s::Heaviside)       = Dict{String,Any}("threshold"=>s.threshold, "direction"=>_direction(s.increasing))

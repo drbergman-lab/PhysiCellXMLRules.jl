@@ -131,7 +131,8 @@ function suggestSignalRange(e::_Elementary)
     reference = e.reference
     if s isa Union{PartialHill,Hill}
         isnothing(reference) && return (0.0, 3.0 * s.half_max)
-        return reference.increasing ? (reference.value, reference.value + 3 * s.half_max) : (reference.value - 3 * s.half_max, reference.value)
+        distance = s.half_max_distance
+        return reference.increasing ? (reference.value, reference.value + 3 * distance) : (reference.value - 3 * distance, reference.value)
     end
     base = isnothing(reference) ? 0.0 : reference.value
     return (base, base + 1.0)

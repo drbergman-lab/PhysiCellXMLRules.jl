@@ -81,8 +81,8 @@ function _summarizeSignal(io::IO, s::AbstractSignal, depth::Int)
             "  [applies_to_dead=", e.raw.applies_to_dead, reference, "]")
 end
 
-_describeTransformer(s::PartialHill) = "PartialHill(half_max=$(halfMax(s)), hill_power=$(s.hill_power))"
-_describeTransformer(s::Hill) = "Hill(half_max=$(halfMax(s)), hill_power=$(s.hill_power))"
+_describeTransformer(s::PartialHill) = "PartialHill(half_max=$(s.half_max), hill_power=$(s.hill_power))"
+_describeTransformer(s::Hill) = "Hill(half_max=$(s.half_max), hill_power=$(s.hill_power))"
 _describeTransformer(::Union{RawSignal,Reference}) = "Identity"
 _describeTransformer(s::Linear) = "Linear($(_direction(s.increasing)), signal_min=$(s.signal_min), signal_max=$(s.signal_max))"
 _describeTransformer(s::Heaviside) = "Heaviside($(_direction(s.increasing)), threshold=$(s.threshold))"

@@ -93,12 +93,7 @@ function _signalFromRow(row)
     @assert isnothing(reference) || type in ("partial_hill", "hill", "identity") "A signal 'from' a value must be a partial_hill, hill, or identity signal. Found $(type) for signal $(name)."
     input = isnothing(reference) ? raw : Reference(raw, reference; increasing=increasing)
     if type in ("partial_hill", "hill")
-        half_max = p₁
-        if !isnothing(reference)
-            throwOnError(validateHillParameters(half_max, p₂; reference=reference, increasing=increasing))
-            half_max = referenceDifference(half_max, reference; increasing=increasing)
-        end
-        return response, (type == "hill" ? Hill(input, half_max, p₂) : PartialHill(input, half_max, p₂))
+        return response, (type == "hill" ? Hill(input, p₁, p₂) : PartialHill(input, p₁, p₂))
     elseif type == "identity"
         @assert ismissing(p₁) "Identity signal does not take any parameters. Found p₁=$(p₁)."
         @assert ismissing(p₂) "Identity signal does not take any parameters. Found p₂=$(p₂)."
@@ -282,7 +277,7 @@ function _csvRow(cell_type, behavior, signal::AbstractSignal, response::Symbol, 
         name = "(decreasing) $(name)"
     end
     p₁, p₂ = if s isa Union{PartialHill,Hill}
-        (halfMax(s), s.hill_power)
+        (s.half_max, s.hill_power)
     elseif s isa Linear
         (s.signal_min, s.signal_max)
     elseif s isa Heaviside
