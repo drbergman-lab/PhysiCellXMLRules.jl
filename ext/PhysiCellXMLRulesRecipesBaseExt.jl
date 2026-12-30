@@ -73,13 +73,13 @@ of change `r`; for setters it's the behavior value `b'`.
     end
 end
 
-_yguide(b::BehaviorRule) = b.type == :setter ? b.behavior : "d($(b.behavior))/dt"
+_yguide(b::BehaviorRule) = ruleType(b) == :setter ? b.behavior : "d($(b.behavior))/dt"
 
-_signalLabel(b::BehaviorRule) = string(b.mediator.kind, " / ",
-                                   isempty(b.mediator.increasing.aggregator.inputs) ? "" : b.mediator.increasing.aggregator.kind)
+_signalLabel(b::BehaviorRule) = string(kind(b.mediator), " / ",
+                                   isempty(b.mediator.increasing.aggregator.inputs) ? "" : kind(b.mediator.increasing.aggregator))
 
 function _titleFor(b::BehaviorRule; varies=nothing)
-    base = "$(b.behavior) [$(b.type)]"
+    base = "$(b.behavior) [$(ruleType(b))]"
     return varies === nothing ? base : base
 end
 

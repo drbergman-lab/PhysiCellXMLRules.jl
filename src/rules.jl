@@ -113,7 +113,7 @@ function evaluateBehavior(rule::BehaviorRule, signals::AbstractDict{<:AbstractSt
     bm = something(b_min, mediator.decreasing.max_response, _DEFAULT_B_MIN)
     b0 = something(b_base, mediator.base_value, _DEFAULT_B_BASE)
     bM = something(b_max, mediator.increasing.max_response, _DEFAULT_B_MAX)
-    return float(mediateResponse(Val(mediator.kind), D, U, bm, b0, bM))
+    return float(mediateResponse(Val(kind(mediator)), D, U, bm, b0, bM))
 end
 
 #=
@@ -132,7 +132,7 @@ function suggestSignalRange(e::_Elementary)
     if s isa Union{PartialHill,Hill}
         isnothing(reference) && return (0.0, 3.0 * s.half_max)
         distance = s.half_max_distance
-        return reference.increasing ? (reference.value, reference.value + 3 * distance) : (reference.value - 3 * distance, reference.value)
+        return isIncreasing(reference) ? (reference.value, reference.value + 3 * distance) : (reference.value - 3 * distance, reference.value)
     end
     base = isnothing(reference) ? 0.0 : reference.value
     return (base, base + 1.0)

@@ -217,7 +217,7 @@ function _exportCSV(io::IO, rules::Rules)
         println(io, "// $(ruleset.cell_type)")
         for rule in ruleset.rules
             println(io, "// └─$(rule.behavior)")
-            _exportMediator(io, ruleset.cell_type, rule.behavior, rule.mediator, 2, nothing; type=rule.type)
+            _exportMediator(io, ruleset.cell_type, rule.behavior, rule.mediator, 2, nothing; type=ruleType(rule))
         end
         println(io, "")
     end
@@ -230,17 +230,17 @@ behavior type, for the mediator of the rule itself.
 =#
 function _exportMediator(io::IO, cell_type, behavior, mediator::Mediator, indent::Int, max_response; type=nothing)
     if isnothing(type)
-        println(io, "// $("  " ^ indent)└─mediate using a $(mediator.kind) mediator")
+        println(io, "// $("  " ^ indent)└─mediate using a $(kind(mediator)) mediator")
         indent += 1
     else
         base = isnothing(mediator.base_value) ? "" : " with base value $(mediator.base_value)"
-        println(io, "// $("  " ^ (indent - 1))└─$(type)$(base) using a $(mediator.kind) mediator")
+        println(io, "// $("  " ^ (indent - 1))└─$(type)$(base) using a $(kind(mediator)) mediator")
     end
     for (branch, direction, response) in ((mediator.decreasing, "decreasing", :decreases), (mediator.increasing, "increasing", :increases))
         isempty(branch.aggregator.inputs) && continue
         branch_max = something(branch.max_response, max_response, Some(nothing))
         to = isnothing(branch_max) ? "" : " to $(branch_max)"
-        println(io, "// $("  " ^ indent)└─$(direction)$(to) using a $(branch.aggregator.kind) aggregator")
+        println(io, "// $("  " ^ indent)└─$(direction)$(to) using a $(kind(branch.aggregator)) aggregator")
         if isnothing(branch_max)
             @info """
             The XML-based rules can omit a top-level max response, using the base parameter value as the max response instead. However, the CSV export format requires a max_response for each row, so this row will be exported with an empty max_response value.
@@ -272,8 +272,8 @@ function _csvRow(cell_type, behavior, signal::AbstractSignal, response::Symbol, 
     s = e.signal
     name = e.raw.name
     if !isnothing(e.reference)
-        name = (e.reference.increasing ? "" : "(decreasing) ") * "$(name) (from $(e.reference.value))"
-    elseif s isa Union{Linear,Heaviside} && !s.increasing
+        name = (isIncreasing(e.reference) ? "" : "(decreasing) ") * "$(name) (from $(e.reference.value))"
+    elseif s isa Union{Linear,Heaviside} && !isIncreasing(s)
         name = "(decreasing) $(name)"
     end
     p₁, p₂ = if s isa Union{PartialHill,Hill}

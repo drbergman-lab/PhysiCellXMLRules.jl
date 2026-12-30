@@ -83,11 +83,11 @@ function _ruleToJSON(rule::BehaviorRule)
     m = rule.mediator
     return Dict{String,Any}(
         "name"                => rule.behavior,
-        "type"                => string(rule.type),
+        "type"                => string(ruleType(rule)),
         "behavior_base"       => rule.behavior_base,
         "behavior_saturation" => rule.behavior_saturation,
         "mediator"            => Dict{String,Any}(
-            "name"       => string(m.kind),
+            "name"       => string(kind(m)),
             "base_value" => m.base_value,
         ),
         "increasing" => _branchToJSON(m.increasing),
@@ -109,15 +109,15 @@ function _branchToJSON(branch::Branch)
         _signalToJSON(input, id)
     end
     return Dict{String,Any}(
-        "aggregator"   => string(branch.aggregator.kind),
+        "aggregator"   => string(kind(branch.aggregator)),
         "max_response" => branch.max_response,
         "signals"      => signals,
     )
 end
 
 #! what the explorer cannot evaluate is marked composite, and it shows a banner for the behavior
-_signalToJSON(s::Aggregator, id) = Dict{String,Any}("kind" => "composite", "composite" => "aggregator", "aggregator" => string(s.kind), "max_response" => nothing, "id" => id)
-_signalToJSON(s::Mediator, id) = Dict{String,Any}("kind" => "composite", "composite" => "mediator", "mediator" => string(s.kind), "id" => id)
+_signalToJSON(s::Aggregator, id) = Dict{String,Any}("kind" => "composite", "composite" => "aggregator", "aggregator" => string(kind(s)), "max_response" => nothing, "id" => id)
+_signalToJSON(s::Mediator, id) = Dict{String,Any}("kind" => "composite", "composite" => "mediator", "mediator" => string(kind(s)), "id" => id)
 function _signalToJSON(s::AbstractSignal, id)
     e = _elementary(s)
     isnothing(e) && return Dict{String,Any}("kind" => "composite", "composite" => lowercase(string(nameof(typeof(s)))), "id" => id)
@@ -127,15 +127,15 @@ function _signalToJSON(s::AbstractSignal, id)
         "transformer"     => e.type,
         "params"          => _signalParams(s),
         "applies_to_dead" => e.raw.applies_to_dead,
-        "reference"       => isnothing(e.reference) ? nothing : Dict{String,Any}("type" => _direction(e.reference.increasing), "value" => e.reference.value),
+        "reference"       => isnothing(e.reference) ? nothing : Dict{String,Any}("type" => _direction(isIncreasing(e.reference)), "value" => e.reference.value),
         "id"              => id,
     )
 end
 
 _signalParams(s::Union{PartialHill,Hill}) = Dict{String,Any}("half_max"=>s.half_max, "hill_power"=>s.hill_power)
 _signalParams(::AbstractSignal)   = Dict{String,Any}()
-_signalParams(s::Linear)          = Dict{String,Any}("signal_min"=>s.signal_min, "signal_max"=>s.signal_max, "direction"=>_direction(s.increasing))
-_signalParams(s::Heaviside)       = Dict{String,Any}("threshold"=>s.threshold, "direction"=>_direction(s.increasing))
+_signalParams(s::Linear)          = Dict{String,Any}("signal_min"=>s.signal_min, "signal_max"=>s.signal_max, "direction"=>_direction(isIncreasing(s)))
+_signalParams(s::Heaviside)       = Dict{String,Any}("threshold"=>s.threshold, "direction"=>_direction(isIncreasing(s)))
 
 function _writeJSON(io::IO, v)
     if v === nothing

@@ -95,7 +95,7 @@ end
         rules = @test_logs (:warn, r"<max_response> has no effect") parseRulesXML(src)
         branch = rules[1].rules[1].mediator.increasing
         @test branch.max_response == 1.0
-        @test [s.kind for s in branch.aggregator.inputs] == [:max, :min]
+        @test [kind(s) for s in branch.aggregator.inputs] == [:max, :min]
 
         out = joinpath(dir, "nested_max_response_roundtrip.xml")
         writeXMLRules(out, rules; force=true)

@@ -19,24 +19,24 @@ const _FIXTURE = joinpath(@__DIR__, "assets", "extended_cell_rules.xml")
     # Accumulator carries behavior_saturation / behavior_base on the rule,
     # base_value on the mediator.
     acc = by_cell["accumulator"]
-    @test acc.type == :accumulator
+    @test ruleType(acc) == :accumulator
     @test acc.behavior_saturation == 1.0
     @test acc.mediator.base_value == -0.05
 
     # Custom mediator survives parsing.
     cm = by_cell["custom_mediator"]
-    @test cm.mediator.kind == :custom
+    @test kind(cm.mediator) == :custom
 
     # Custom aggregator survives parsing.
     ca = by_cell["custom_aggregator"]
-    @test ca.mediator.increasing.aggregator.kind == :custom
+    @test kind(ca.mediator.increasing.aggregator) == :custom
 
     # PartialHill reference round-trips.
     dec = by_cell["decreasing_partial_hill"]
     sig = dec.mediator.increasing.aggregator.inputs[1]
     @test sig isa PartialHill
     @test sig.input isa Reference
-    @test !sig.input.increasing
+    @test !isIncreasing(sig.input)
     @test sig.input.value == 60.0
 end
 
@@ -64,8 +64,8 @@ end
         """)
         close(io)
         rulesets = parseRulesXML(path)
-        @test rulesets[1].rules[1].mediator.kind == :decreasing_dominant
-        @test rulesets[1].rules[1].mediator.increasing.aggregator.kind == :multivariate_hill
+        @test kind(rulesets[1].rules[1].mediator) == :decreasing_dominant
+        @test kind(rulesets[1].rules[1].mediator.increasing.aggregator) == :multivariate_hill
     end
 end
 
@@ -84,7 +84,7 @@ end
         @test m.increasing.max_response == 1.0
         nested = m.increasing.aggregator.inputs[1]
         @test nested isa Aggregator
-        @test nested.kind == :sum
+        @test kind(nested) == :sum
         @test any(i -> i.kind == :no_effect, validateRulesXML(path).issues)
     end
 end

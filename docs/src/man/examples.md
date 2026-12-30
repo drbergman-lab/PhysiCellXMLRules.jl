@@ -348,8 +348,8 @@ builds new rules from the parts of the old ones:
 rs = parseRulesXML("config/cell_rules.xml")
 # Double the increasing max response of every rule that has one
 double(b::Branch) = Branch(b.aggregator, isnothing(b.max_response) ? nothing : 2 * b.max_response)
-double(m::Mediator) = Mediator(; kind=m.kind, decreasing=m.decreasing, increasing=double(m.increasing), base_value=m.base_value)
-double(r::BehaviorRule) = BehaviorRule(r.behavior, double(r.mediator); type=r.type,
+double(m::Mediator) = Mediator(; kind=kind(m), decreasing=m.decreasing, increasing=double(m.increasing), base_value=m.base_value)
+double(r::BehaviorRule) = BehaviorRule(r.behavior, double(r.mediator); type=ruleType(r),
                                        behavior_base=r.behavior_base, behavior_saturation=r.behavior_saturation)
 edited = [BehaviorRuleset(r.cell_type, double.(r.rules)) for r in rs]
 writeXMLRules("config/cell_rules.modified.xml", edited; force=true)

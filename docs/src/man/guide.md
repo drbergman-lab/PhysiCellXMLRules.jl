@@ -72,8 +72,8 @@ rulesets = parseRulesXML("config/cell_rules.xml")
 # Inspect a specific behavior.
 ruleset = rulesets[1]
 rule = ruleset.rules[1]
-rule.mediator.kind                        # e.g. :decreasing_dominant
-rule.mediator.increasing.aggregator.kind  # e.g. :multivariate_hill
+kind(rule.mediator)                        # e.g. :decreasing_dominant
+kind(rule.mediator.increasing.aggregator)  # e.g. :multivariate_hill
 rule.mediator.increasing.max_response
 
 # Or print a tree view of the whole file.
