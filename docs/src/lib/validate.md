@@ -20,3 +20,14 @@ reads rules into its own types. Each returns a vector of
 Modules = [PhysiCellXMLRules]
 Pages = ["validate.jl"]
 ```
+
+## Checks on parsed values
+
+These are defined in
+[BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl) and
+exported from this package as well.
+
+```@autodocs
+Modules = [BehaviorRules]
+Pages = ["validate.jl"]
+```

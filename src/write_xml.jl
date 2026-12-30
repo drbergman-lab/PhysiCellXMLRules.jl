@@ -365,11 +365,14 @@ function parseResponse(response::String)
     return response, signal_type
 end
 
+const _SIGNAL_TYPES = Dict("partial_hill" => PartialHillSignal, "hill" => HillSignal, "linear" => LinearSignal,
+                           "heaviside" => HeavisideSignal, "identity" => IdentitySignal,
+                           "mediator" => MediatorSignal, "aggregator" => AggregatorSignal)
+
 function parseSignalType(signal_type::AbstractString)
-    signal_type = something(canonicalSignalType(signal_type), signal_type)
-    signal_type = split(signal_type, "_") .|> uppercasefirst
-    signal_symbol = "$(join(signal_type))Signal" |> Symbol
-    return  eval(signal_symbol)
+    canonical = canonicalSignalType(signal_type)
+    isnothing(canonical) && throw(ArgumentError("Unknown signal type '$signal_type'. Expected one of $(join(signalTypes(), ", "))."))
+    return _SIGNAL_TYPES[canonical]
 end
 
 function addRule!(xml_root::XMLElement, cell_type::String, behavior::Behavior)

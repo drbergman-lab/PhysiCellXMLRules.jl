@@ -1,24 +1,8 @@
-using Statistics: median, mean
-
-export evaluateBehavior, UnsupportedRuleError, MissingSignalError
+export evaluateBehavior, MissingSignalError
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Errors
 # ─────────────────────────────────────────────────────────────────────────────
-
-"""
-    UnsupportedRuleError(reason::String)
-
-Thrown when a rule references a feature the Julia evaluator does not
-implement: currently `custom` mediators/aggregators (delegated to C++ in
-PhysiCell), and (v1) hierarchical sub-signals (`<signal type="aggregator">`
-or `<signal type="mediator">` nested inside a rule). The latter is
-slated for v2 — see the package docs.
-"""
-struct UnsupportedRuleError <: Exception
-    reason::String
-end
-Base.showerror(io::IO, e::UnsupportedRuleError) = print(io, "UnsupportedRuleError: ", e.reason)
 
 """
     MissingSignalError(name::String)

@@ -15,7 +15,11 @@ functions of plain numbers.
 | partial Hill response or sum too large to represent  | `NaN` for `hill` and `multivariate_hill`                 | `1`                            |
 | positive signal with `half_max = 0`                  | `0`                                                      | `Inf` (`partial_hill`), `1` (`hill`) |
 
+These functions are defined in
+[BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl) and
+exported from this package as well.
+
 ```@autodocs
-Modules = [PhysiCellXMLRules]
-Pages = ["formulas.jl"]
+Modules = [BehaviorRules]
+Pages = ["formulas.jl", "errors.jl"]
 ```

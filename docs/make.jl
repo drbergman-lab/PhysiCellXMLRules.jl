@@ -1,4 +1,5 @@
 using PhysiCellXMLRules
+using BehaviorRules
 using Documenter
 
 DocMeta.setdocmeta!(PhysiCellXMLRules, :DocTestSetup, :(using PhysiCellXMLRules); recursive=true)

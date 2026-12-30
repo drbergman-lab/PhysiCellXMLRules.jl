@@ -65,7 +65,7 @@ function _parseBehavior(behavior_e::XMLElement, cell_type::AbstractString)
 
     type_str = _childContent(behavior_e, "type", "setter")
     canonical_type = canonicalBehaviorType(type_str)
-    isnothing(canonical_type) && throw(ArgumentError("Unknown behavior type '$type_str' in $where_str. Expected one of $(join(_BEHAVIOR_TYPES, ", "))."))
+    isnothing(canonical_type) && throw(ArgumentError("Unknown behavior type '$type_str' in $where_str. Expected one of $(join(behaviorTypes(), ", "))."))
 
     behavior_base = _parseFloatChild(behavior_e, "behavior_base")
     behavior_saturation = _parseFloatChild(behavior_e, "behavior_saturation")
@@ -79,7 +79,7 @@ end
 function _parseMediatorBody(parent_e::XMLElement, where_str::AbstractString)
     mediator_name = _childContent(parent_e, "mediator", "decreasing_dominant")
     canonical = canonicalMediator(mediator_name)
-    isnothing(canonical) && throw(ArgumentError("Unknown mediator '$mediator_name' in $where_str. Expected one of $(join(_MEDIATORS, ", "))."))
+    isnothing(canonical) && throw(ArgumentError("Unknown mediator '$mediator_name' in $where_str. Expected one of $(join(mediators(), ", "))."))
 
     base = _parseFloatChild(parent_e, "base_value")
 
@@ -98,7 +98,7 @@ end
 function _parseAggregatorBody(parent_e::XMLElement, where_str::AbstractString)
     aggregator_name = _childContent(parent_e, "aggregator", "multivariate_hill")
     canonical = canonicalAggregator(aggregator_name)
-    isnothing(canonical) && throw(ArgumentError("Unknown aggregator '$aggregator_name' in $where_str. Expected one of $(join(_AGGREGATORS, ", "))."))
+    isnothing(canonical) && throw(ArgumentError("Unknown aggregator '$aggregator_name' in $where_str. Expected one of $(join(aggregators(), ", "))."))
 
     max_response = _parseFloatChild(parent_e, "max_response")
 
@@ -130,7 +130,7 @@ function _parseSignal(signal_e::XMLElement, where_str::AbstractString)
     end
 
     isnothing(canonical_type) && throw(ArgumentError(
-        "Unknown signal type='$raw_type' in $where_str. Expected one of $(join((_ELEMENTARY_TYPES..., _COMPOSITE_TYPES...), ", "))."))
+        "Unknown signal type='$raw_type' in $where_str. Expected one of $(join(signalTypes(), ", "))."))
 
     signal_name = attribute(signal_e, "name")
     isnothing(signal_name) && throw(ArgumentError("Elementary <signal type='$raw_type'> in $where_str is missing the required `name` attribute"))

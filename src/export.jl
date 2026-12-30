@@ -3,6 +3,8 @@ using CSV, LightXML
 
 export exportCSVRules
 
+const _ELEMENTARY_TYPES = filter(!in(("mediator", "aggregator")), signalTypes())
+
 struct UnsupportedSignalTypeError <: Exception
     cell_type::String
     behavior_name::String
