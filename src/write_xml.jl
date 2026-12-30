@@ -4,12 +4,18 @@ export writeXMLRules
 
 abstract type AbstractSignal end
 
+#! the direction as BehaviorRules spells it; `what` names the signal in the error
+function _direction(type::AbstractString, what::AbstractString)
+    canonical = canonicalDirection(type)
+    @assert !isnothing(canonical) "$what type must be one of $(join(directions(), ", ")), got '$type'"
+    return canonical
+end
+
 struct SignalReference
     value::Float64
     type::String
     function SignalReference(value::Real, type::AbstractString="increasing")
-        @assert type in ["increasing", "decreasing"] "Reference type must be either 'increasing' or 'decreasing'"
-        new(value, type)
+        new(value, _direction(type, "Reference"))
     end
 end
 
@@ -100,9 +106,8 @@ struct LinearSignal <: AbsoluteSignal
     type::String
     id::Union{Nothing,Int}
     function LinearSignal(name::AbstractString, signal_min::Real, signal_max::Real, applies_to_dead::Bool, type::AbstractString="increasing"; id::Union{Nothing,Integer}=nothing)
-        @assert type in ["increasing", "decreasing"] "Linear type must be either 'increasing' or 'decreasing'"
         @assert signal_min < signal_max "Linear signal_min ($signal_min) must be less than signal_max ($signal_max)"
-        new(name, applies_to_dead, signal_min, signal_max, type, isnothing(id) ? nothing : Int(id))
+        new(name, applies_to_dead, signal_min, signal_max, _direction(type, "Linear"), isnothing(id) ? nothing : Int(id))
     end
 end
 
@@ -113,8 +118,7 @@ struct HeavisideSignal <: AbsoluteSignal
     type::String
     id::Union{Nothing,Int}
     function HeavisideSignal(name::AbstractString, threshold::Real, applies_to_dead::Bool, type::AbstractString="increasing"; id::Union{Nothing,Integer}=nothing)
-        @assert type in ["increasing", "decreasing"] "Heaviside type must be either 'increasing' or 'decreasing'"
-        new(name, applies_to_dead, threshold, type, isnothing(id) ? nothing : Int(id))
+        new(name, applies_to_dead, threshold, _direction(type, "Heaviside"), isnothing(id) ? nothing : Int(id))
     end
 end
 
@@ -156,9 +160,9 @@ struct AggregatorSignal <: AbstractSignal
     id::Union{Nothing,Int}
     max_response::Union{Nothing,Float64}
     function AggregatorSignal(signals::Vector{<:AbstractSignal}, aggregator::AbstractString="multivariate_hill"; id::Union{Nothing,Integer}=nothing, max_response::Union{Nothing,Real}=nothing)
-        possible_aggregators = ["multivariate hill", "multivariate_hill", "sum", "product", "mean", "min", "max", "median", "geometric mean", "geometric_mean", "first", "custom"]
-        @assert aggregator in possible_aggregators "Aggregator must be one of $(join("'" .* possible_aggregators .* "'", ", ", ", or "))"
-        new(signals, aggregator, isnothing(id) ? nothing : Int(id), isnothing(max_response) ? nothing : Float64(max_response))
+        canonical = canonicalAggregator(aggregator)
+        @assert !isnothing(canonical) "Aggregator must be one of $(join(aggregators(), ", ")), got '$aggregator'"
+        new(signals, canonical, isnothing(id) ? nothing : Int(id), isnothing(max_response) ? nothing : Float64(max_response))
     end
     function AggregatorSignal(signal::AbstractSignal; aggregator::AbstractString="multivariate_hill", id::Union{Nothing,Integer}=nothing, max_response::Union{Nothing,Real}=nothing)
         return AggregatorSignal([signal], aggregator; id=id, max_response=max_response)
@@ -198,8 +202,9 @@ struct MediatorSignal <: AbstractSignal
         @assert isnothing(min) || isnothing(base) || min <= base "Mediator min ($min) must be less than or equal to base ($base)"
         @assert isnothing(min) || isnothing(max) || min <= max "Mediator min ($min) must be less than or equal to max ($max)"
         @assert isnothing(base) || isnothing(max) || base <= max "Mediator base ($base) must be less than or equal to max ($max)"
-        @assert mediator in ["decreasing_dominant", "decreasing dominant", "increasing_dominant", "increasing dominant", "neutral", "custom"] "Mediator must be one of 'decreasing_dominant', 'increasing_dominant', 'neutral', or 'custom'"
-        new(decreasing_signal, increasing_signal, min, base, max, mediator, isnothing(id) ? nothing : Int(id))
+        canonical = canonicalMediator(mediator)
+        @assert !isnothing(canonical) "Mediator must be one of $(join(mediators(), ", ")), got '$mediator'"
+        new(decreasing_signal, increasing_signal, min, base, max, canonical, isnothing(id) ? nothing : Int(id))
     end
     function MediatorSignal(decreasing_signals::AbstractVector{<:AbstractSignal}, increasing_signals::AbstractVector{<:AbstractSignal}, min::Union{Nothing,Real}=nothing, base::Union{Nothing,Real}=nothing, max::Union{Nothing,Real}=nothing, mediator::AbstractString="decreasing_dominant"; id::Union{Nothing,Integer}=nothing)
         return MediatorSignal(AggregatorSignal(decreasing_signals), AggregatorSignal(increasing_signals), min, base, max, mediator; id=id)
@@ -233,7 +238,9 @@ struct Behavior
     function Behavior(name::AbstractString, signal::MediatorSignal, type::AbstractString="setter";
                       behavior_base::Union{Nothing,Real}=nothing,
                       behavior_saturation::Union{Nothing,Real}=nothing)
-        @assert type in ["setter", "attenuator", "accumulator"] "Behavior type must be either 'setter', 'attenuator', or 'accumulator'"
+        canonical = canonicalBehaviorType(type)
+        @assert !isnothing(canonical) "Behavior type must be one of $(join(behaviorTypes(), ", ")), got '$type'"
+        type = canonical
         if type == "setter"
             @assert isnothing(behavior_base) "behavior_base is only meaningful for 'accumulator' or 'attenuator' behaviors, not 'setter' (it controls what the rate-of-change drives the behavior toward when the rate is negative)"
             @assert isnothing(behavior_saturation) "behavior_saturation is only meaningful for 'accumulator' or 'attenuator' behaviors, not 'setter' (it controls what the rate-of-change drives the behavior toward when the rate is positive)"

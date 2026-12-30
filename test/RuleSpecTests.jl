@@ -67,3 +67,15 @@ end
         @test occursin("type=\"heaviside\"", read(path_to_xml, String))
     end
 end
+
+@testset "tree constructors store canonical names" begin
+    P = PhysiCellXMLRules
+    signal = P.LinearSignal("x", 0.0, 1.0, false, "Decreasing")
+    @test signal.type == "decreasing"
+    aggregator = P.AggregatorSignal(P.AbstractSignal[signal], "Geometric Mean")
+    @test aggregator.aggregator == "geometric_mean"
+    mediator = P.MediatorSignal(aggregator, P.AggregatorSignal(P.AbstractSignal[]), nothing, nothing, nothing, "increasing dominant")
+    @test mediator.mediator == "increasing_dominant"
+    @test P.Behavior("b", mediator, "Accumulator").type == "accumulator"
+    @test_throws AssertionError P.AggregatorSignal(P.AbstractSignal[signal], "bogus")
+end

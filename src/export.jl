@@ -3,8 +3,6 @@ using CSV, LightXML
 
 export exportCSVRules
 
-const _ELEMENTARY_TYPES = filter(!in(("mediator", "aggregator")), signalTypes())
-
 struct UnsupportedSignalTypeError <: Exception
     cell_type::String
     behavior_name::String
@@ -15,7 +13,7 @@ end
 function Base.showerror(io::IO, err::UnsupportedSignalTypeError)
     println(io, """
     Unsupported signal type `$(err.signal_type)` found in XML for cell type $(err.cell_type) in behavior $(err.behavior_name) and signal $(err.signal_name).
-    Supported signal types are "partial_hill", "hill", "identity", "linear", and "heaviside". This is case-insensitive.
+    Supported signal types are $(join(elementarySignalTypes(), ", ")). This is case-insensitive.
     """)
 end
 
@@ -79,9 +77,9 @@ function exportMediatorToCSV(io::IO, cell_type::AbstractString, behavior::XMLEle
     base_value_element = find_element(behavior, "base_value")
     base_value = isnothing(base_value_element) ? nothing : content(base_value_element)
     mediator_element = find_element(behavior, "mediator")
-    mediator = isnothing(mediator_element) ? "decreasing_dominant" : content(mediator_element)
+    mediator = isnothing(mediator_element) ? first(mediators()) : content(mediator_element)
     if is_top_level
-        type = (isnothing(type_element) ? "setter" : content(type_element))
+        type = (isnothing(type_element) ? first(behaviorTypes()) : content(type_element))
         line = "// $("  " ^ (indent-1))└─$type" * (isnothing(base_value) ? "" : " with base value $base_value") * " using a $mediator mediator"
         next_indent = indent
     else
@@ -94,7 +92,7 @@ function exportMediatorToCSV(io::IO, cell_type::AbstractString, behavior::XMLEle
         max_response_element = find_element(decreasing_signals_element, "max_response")
         max_decreasing_response = isnothing(max_response_element) ? max_response : content(max_response_element)
         aggregator_element = find_element(decreasing_signals_element, "aggregator")
-        aggregator = isnothing(aggregator_element) ? "multivariate_hill" : content(aggregator_element)
+        aggregator = isnothing(aggregator_element) ? first(aggregators()) : content(aggregator_element)
         middle_str = isempty(something(max_decreasing_response, "")) ? "" : " to $max_decreasing_response"
         println(io, "// $("  " ^ (next_indent))└─decreasing", middle_str, " using a $aggregator aggregator")
         exportAggregatorToCSV(io, cell_type, behavior_name, max_decreasing_response, decreasing_signals_element, :decreases, next_indent+1)
@@ -104,7 +102,7 @@ function exportMediatorToCSV(io::IO, cell_type::AbstractString, behavior::XMLEle
         max_response_element = find_element(increasing_signals_element, "max_response")
         max_increasing_response = isnothing(max_response_element) ? max_response : content(max_response_element)
         aggregator_element = find_element(increasing_signals_element, "aggregator")
-        aggregator = isnothing(aggregator_element) ? "multivariate_hill" : content(aggregator_element)
+        aggregator = isnothing(aggregator_element) ? first(aggregators()) : content(aggregator_element)
         middle_str = isempty(something(max_increasing_response, "")) ? "" : " to $max_increasing_response"
         println(io, "// $("  " ^ (next_indent))└─increasing", middle_str, " using a $aggregator aggregator")
         exportAggregatorToCSV(io, cell_type, behavior_name, max_increasing_response, increasing_signals_element, :increases, next_indent+1)
@@ -114,7 +112,7 @@ end
 function exportAggregatorToCSV(io::IO, cell_type::AbstractString, behavior_name::AbstractString, max_response::AbstractString, signals_element::XMLElement, response::Symbol, indent::Int)
     for signal in get_elements_by_tagname(signals_element, "signal")
 
-        signal_type = something(attribute(signal, "type"), "partial_hill")
+        signal_type = something(attribute(signal, "type"), first(elementarySignalTypes()))
         signal_type = something(canonicalSignalType(signal_type), lowercase(signal_type))
 
         #! a composite signal is one entry in this aggregator, not the end of it:
@@ -130,7 +128,7 @@ function exportAggregatorToCSV(io::IO, cell_type::AbstractString, behavior_name:
         signal_name = attribute(signal, "name")
 
         #! if here, then it is an elementary signal
-        if !(signal_type in _ELEMENTARY_TYPES)
+        if !(signal_type in elementarySignalTypes())
             throw(UnsupportedSignalTypeError(cell_type, behavior_name, signal_name, signal_type))
         end
 

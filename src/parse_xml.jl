@@ -68,7 +68,7 @@ function _parseBehavior(behavior_e::XMLElement, cell_type::AbstractString; warn:
     isnothing(behavior_name) && throw(ArgumentError("<behavior> in cell_type '$cell_type' is missing the required `name` attribute"))
     where_str = "behavior '$behavior_name' (cell_type '$cell_type')"
 
-    type_str = _childContent(behavior_e, "type", "setter")
+    type_str = _childContent(behavior_e, "type", first(behaviorTypes()))
     canonical_type = canonicalBehaviorType(type_str)
     isnothing(canonical_type) && throw(ArgumentError("Unknown behavior type '$type_str' in $where_str. Expected one of $(join(behaviorTypes(), ", "))."))
 
@@ -85,7 +85,7 @@ function _parseBehavior(behavior_e::XMLElement, cell_type::AbstractString; warn:
 end
 
 function _parseMediatorBody(parent_e::XMLElement, where_str::AbstractString)
-    mediator_name = _childContent(parent_e, "mediator", "decreasing_dominant")
+    mediator_name = _childContent(parent_e, "mediator", first(mediators()))
     canonical = canonicalMediator(mediator_name)
     isnothing(canonical) && throw(ArgumentError("Unknown mediator '$mediator_name' in $where_str. Expected one of $(join(mediators(), ", "))."))
 
@@ -100,7 +100,7 @@ function _parseMediatorBody(parent_e::XMLElement, where_str::AbstractString)
 end
 
 function _parseAggregatorBody(parent_e::XMLElement, where_str::AbstractString)
-    aggregator_name = _childContent(parent_e, "aggregator", "multivariate_hill")
+    aggregator_name = _childContent(parent_e, "aggregator", first(aggregators()))
     canonical = canonicalAggregator(aggregator_name)
     isnothing(canonical) && throw(ArgumentError("Unknown aggregator '$aggregator_name' in $where_str. Expected one of $(join(aggregators(), ", "))."))
 
@@ -116,7 +116,7 @@ end
 
 function _parseSignal(signal_e::XMLElement, where_str::AbstractString)
     type_attr = attribute(signal_e, "type")
-    raw_type = isnothing(type_attr) ? "partial_hill" : type_attr
+    raw_type = isnothing(type_attr) ? first(elementarySignalTypes()) : type_attr
     id = _parseIdAttribute(signal_e, where_str)
 
     canonical_type = canonicalSignalType(raw_type)
@@ -206,10 +206,10 @@ end
 
 function _parseDirectionChild(parent_e::XMLElement, signal_name::AbstractString, where_str::AbstractString)
     child = find_element(parent_e, "type")
-    isnothing(child) && return "increasing"
+    isnothing(child) && return first(directions())
     raw = strip(content(child))
     canonical = canonicalDirection(raw)
-    isnothing(canonical) && throw(ArgumentError("Signal '$signal_name' in $where_str has invalid <type>$raw</type> (expected 'increasing' or 'decreasing')"))
+    isnothing(canonical) && throw(ArgumentError("Signal '$signal_name' in $where_str has invalid <type>$raw</type> (expected one of $(join(directions(), ", ")))"))
     return canonical
 end
 

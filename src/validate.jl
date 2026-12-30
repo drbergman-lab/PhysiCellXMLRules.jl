@@ -140,7 +140,7 @@ end
 function _redundantDirectionWarnings!(issues::Vector{ValidationIssue}, behavior_e::XMLElement, where_str::AbstractString)
     for signal_e in _allSignalElements(behavior_e)
         type_attr = attribute(signal_e, "type")
-        raw_type = isnothing(type_attr) ? "partial_hill" : type_attr
+        raw_type = isnothing(type_attr) ? first(elementarySignalTypes()) : type_attr
         canonical = canonicalSignalType(raw_type)
         canonical in ("partial_hill", "hill", "identity") || continue
         dir_child = find_element(signal_e, "type")
