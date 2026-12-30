@@ -11,8 +11,8 @@ formulas of [BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl
 [`evaluateSignal`](@ref) from that package evaluate a rule as a simulator
 does.
 
-A `custom` mediator or aggregator throws an [`UnsupportedRuleError`](@ref),
-because its formula is the simulator's own.
+A `custom` mediator or aggregator uses the function it was given and throws an
+[`UnsupportedRuleError`](@ref) if it has none, as when it is read from a file.
 
 ```@docs
 evaluateBehavior

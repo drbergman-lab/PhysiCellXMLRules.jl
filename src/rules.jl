@@ -109,6 +109,7 @@ function evaluateBehavior(rule::BehaviorRule, signals::AbstractDict{<:AbstractSt
     bm = something(b_min, mediator.decreasing.max_response, _DEFAULT_B_MIN)
     b0 = something(b_base, mediator.base_value, _DEFAULT_B_BASE)
     bM = something(b_max, mediator.increasing.max_response, _DEFAULT_B_MAX)
+    isnothing(mediator.custom) || return float(mediator.custom(D, U, bm, b0, bM))
     return float(mediateResponse(Val(mediatorType(mediator)), D, U, bm, b0, bM))
 end
 

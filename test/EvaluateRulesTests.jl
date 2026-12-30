@@ -89,6 +89,14 @@ end
     @test_throws MissingSignalError evaluateBehavior(b, Dict("not_time"=>5.0))
 end
 
+@testset "evaluateBehavior — a custom mediator and aggregator with their functions" begin
+    side = Branch(Aggregator(:custom, ["x", "y"], xs -> 2 * sum(xs)), 5.0)
+    mediator = Mediator(:custom, Branch(), side, 1.0, (D, U, b_min, b_base, b_max) -> b_base + U * b_max)
+    b = BehaviorRule("b", mediator)
+    @test evaluateBehavior(b, Dict("x"=>1.0, "y"=>2.0)) ≈ 31.0
+    @test evaluateBehavior(b, Dict("x"=>1.0, "y"=>2.0); b_base=0.0, b_max=1.0) ≈ 6.0
+end
+
 @testset "evaluateBehavior — custom raises UnsupportedRuleError" begin
     rulesets = parseRulesXML(_FIXTURE)
     by_name = Dict(rs.cell_type => rs for rs in rulesets)
