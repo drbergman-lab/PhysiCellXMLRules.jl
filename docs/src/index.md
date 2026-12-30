@@ -11,12 +11,13 @@ format consumed by the [extended PhysiCell rules
 grammar](https://github.com/drbergman/PhysiCell/). The package lets you:
 
 - [`writeXMLRules`](@ref) — convert a CSV rules file to the XML format,
-  or serialise a (modified) `BehaviorRuleset` tree back to XML
+  or write rules built or edited in Julia to XML
 - [`exportCSVRules`](@ref) — export an XML rules file back to a (possibly
   lossy) CSV approximation
-- [`parseRulesXML`](@ref) — parse an XML rules file into a typed Julia
-  hierarchy (`BehaviorRuleset` → `Behavior` → `MediatorSignal` →
-  `AggregatorSignal` → elementary signals)
+- [`parseRulesXML`](@ref) — read an XML rules file into the rule types of
+  [BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl)
+  (`Rules` → `BehaviorRuleset` → `BehaviorRule` → `Mediator` →
+  `Aggregator` → signals)
 - [`validateRulesXML`](@ref) — check that a rules XML file conforms to the
   standard and surface common modelling pitfalls
 - [`summarizeRulesXML`](@ref) — print a human-readable tree view of every

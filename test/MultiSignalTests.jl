@@ -9,12 +9,12 @@ const _MULTI_FIXTURE = joinpath(@__DIR__, "assets", "multi_signal_rules.xml")
     by = Dict(rs.cell_type => rs for rs in rulesets)
 
     # First ruleset: two signals on the increasing branch.
-    b1 = by["oxygen_and_low_pressure"].behaviors[1]
+    b1 = by["oxygen_and_low_pressure"].rules[1]
     @test rawSignalNames(b1) == ["oxygen", "pressure"]
-    @test b1.signal.increasing_signal.aggregator == "product"
+    @test b1.mediator.increasing.aggregator.kind == :product
 
     # Second ruleset: one signal per branch.
-    b2 = by["oxygen_up_damage_down"].behaviors[1]
+    b2 = by["oxygen_up_damage_down"].rules[1]
     @test sort(rawSignalNames(b2)) == ["damage", "oxygen"]
 
     @test isvalid(validateRulesXML(_MULTI_FIXTURE))
@@ -23,7 +23,7 @@ end
 @testset "_doseResponse2D — oxygen × pressure AND-logic" begin
     rulesets = parseRulesXML(_MULTI_FIXTURE)
     by = Dict(rs.cell_type => rs for rs in rulesets)
-    b = by["oxygen_and_low_pressure"].behaviors[1]
+    b = by["oxygen_and_low_pressure"].rules[1]
     xs, ys, zs = _doseResponse2D(b; vary=("oxygen","pressure"),
                                  signal_ranges=Dict("oxygen"=>(0.0,40.0),
                                                     "pressure"=>(0.0,1.0)),

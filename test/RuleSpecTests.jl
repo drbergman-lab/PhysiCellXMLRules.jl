@@ -27,7 +27,8 @@ _ruleSpecXML(signal) = """
         path = joinpath(dir, "rules.xml")
         for type in ("partial_hill", "hill", "linear", "heaviside", "identity")
             required, optional = elementNames(type)
-            write(path, _ruleSpecXML(signalXML(type, (required..., optional...))))
+            #! the optional <signal> is the other way to give the input, in place of the name
+            write(path, _ruleSpecXML(signalXML(type, (required..., filter(!=("signal"), optional)...))))
             @test isempty(validateRulesXML(path))
             for omitted in required
                 write(path, _ruleSpecXML(signalXML(type, filter(!=(omitted), required))))
@@ -35,7 +36,7 @@ _ruleSpecXML(signal) = """
             end
             #! an omitted <applies_to_dead> means false
             write(path, _ruleSpecXML(signalXML(type, required)))
-            @test !only(parseRulesXML(path)[1].behaviors[1].signal.increasing_signal.signals).applies_to_dead
+            @test !only(PhysiCellXMLRules.elementarySignals(parseRulesXML(path)[1].rules[1])).raw.applies_to_dead
         end
     end
 end
@@ -44,8 +45,8 @@ end
     mktempdir() do dir
         path = joinpath(dir, "rules.xml")
         write(path, """<behavior_rulesets><behavior_ruleset name="c"><behavior name="b"><base_value>2.0</base_value></behavior></behavior_ruleset></behavior_rulesets>""")
-        behavior = only((@test_logs (:warn, r"has no signals") parseRulesXML(path))[1].behaviors)
-        @test behavior.signal.base == 2.0
+        behavior = only((@test_logs (:warn, r"no signals") parseRulesXML(path))[1].rules)
+        @test behavior.mediator.base_value == 2.0
         report = @test_logs validateRulesXML(path)
         @test isvalid(report) && any(i -> occursin("no signals", i.message), report.issues)
     end
@@ -57,8 +58,8 @@ end
         for type in ("step", "Switch")
             write(path_to_xml, _ruleSpecXML("""<signal name="x" type="$type"><threshold>1.0</threshold><applies_to_dead>0</applies_to_dead></signal>"""))
             @test isvalid(validateRulesXML(path_to_xml))
-            signal = only(parseRulesXML(path_to_xml)[1].behaviors[1].signal.increasing_signal.signals)
-            @test signal isa PhysiCellXMLRules.HeavisideSignal
+            signal = only(parseRulesXML(path_to_xml)[1].rules[1].mediator.increasing.aggregator.inputs)
+            @test signal isa Heaviside
             exportCSVRules(path_to_csv, path_to_xml; force=true)
             @test "c,x,increases (heaviside),b,1.0,1.0,,0" in readlines(path_to_csv)
         end
@@ -68,14 +69,8 @@ end
     end
 end
 
-@testset "tree constructors store canonical names" begin
-    P = PhysiCellXMLRules
-    signal = P.LinearSignal("x", 0.0, 1.0, false, "Decreasing")
-    @test signal.type == "decreasing"
-    aggregator = P.AggregatorSignal(P.AbstractSignal[signal], "Geometric Mean")
-    @test aggregator.aggregator == "geometric_mean"
-    mediator = P.MediatorSignal(aggregator, P.AggregatorSignal(P.AbstractSignal[]), nothing, nothing, nothing, "increasing dominant")
-    @test mediator.mediator == "increasing_dominant"
-    @test P.Behavior("b", mediator, "Accumulator").type == "accumulator"
-    @test_throws AssertionError P.AggregatorSignal(P.AbstractSignal[signal], "bogus")
+@testset "everything BehaviorRules exports is exported here" begin
+    @test all(name -> name === :BehaviorRules || Base.isexported(PhysiCellXMLRules, name), names(PhysiCellXMLRules.BehaviorRules))
+    @test Linear("x", 0.0, 1.0; increasing=false) isa AbstractSignal
+    @test Aggregator([Linear("x", 0.0, 1.0)]; kind="Geometric Mean").kind == :geometric_mean
 end

@@ -1,14 +1,15 @@
 module PhysiCellXMLRulesRecipesBaseExt
 
 using PhysiCellXMLRules
-using PhysiCellXMLRules: Behavior, _doseResponse1D, _doseResponse2D
+using PhysiCellXMLRules: _doseResponse1D, _doseResponse2D
+using PhysiCellXMLRules.BehaviorRules: BehaviorRule
 using RecipesBase
 
 """
-    plot(behavior::Behavior; vary, fixed=Dict(), n=200, signal_ranges=nothing,
+    plot(rule::BehaviorRule; vary, fixed=Dict(), n=200, signal_ranges=nothing,
                               b_min=nothing, b_base=nothing, b_max=nothing)
 
-This extension registers a `RecipesBase` recipe, so a `Behavior` becomes
+This extension registers a `RecipesBase` recipe, so a `BehaviorRule` becomes
 plottable from `Plots.jl` (and anything else that consumes the Plots
 recipe protocol, e.g. `StatsPlots`). Makie uses a different, incompatible
 recipe system and is not supported by this extension — a Makie extension
@@ -29,7 +30,7 @@ the mediator's stored max/base/max-response just like for
 For accumulator/attenuator behaviors the plotted quantity is the rate
 of change `r`; for setters it's the behavior value `b'`.
 """
-@recipe function f(behavior::Behavior;
+@recipe function f(rule::BehaviorRule;
                    vary = nothing,
                    fixed = Dict{String,Float64}(),
                    n = nothing,
@@ -38,17 +39,17 @@ of change `r`; for setters it's the behavior value `b'`.
                    b_base = nothing,
                    b_max = nothing)
     isnothing(vary) && throw(ArgumentError(
-        "plotting a Behavior requires the `vary` keyword (a signal name " *
+        "plotting a BehaviorRule requires the `vary` keyword (a signal name " *
         "for a 1D dose-response or a 2-tuple of signal names for a heatmap)"))
     if vary isa AbstractString
         nn = isnothing(n) ? 200 : Int(n)
-        xs, ys = _doseResponse1D(behavior; vary=vary, fixed=fixed, n=nn,
+        xs, ys = _doseResponse1D(rule; vary=vary, fixed=fixed, n=nn,
                                  signal_ranges=signal_ranges,
                                  b_min=b_min, b_base=b_base, b_max=b_max)
         xguide --> vary
-        yguide --> _yguide(behavior)
-        title  --> _titleFor(behavior)
-        label  --> _signalLabel(behavior)
+        yguide --> _yguide(rule)
+        title  --> _titleFor(rule)
+        label  --> _signalLabel(rule)
         seriestype --> :line
         return xs, ys
 
@@ -56,12 +57,12 @@ of change `r`; for setters it's the behavior value `b'`.
            all(x -> x isa AbstractString, vary)
         nn = isnothing(n) ? 50 : Int(n)
         xname, yname = vary
-        xs, ys, zs = _doseResponse2D(behavior; vary=vary, fixed=fixed, n=nn,
+        xs, ys, zs = _doseResponse2D(rule; vary=vary, fixed=fixed, n=nn,
                                      signal_ranges=signal_ranges,
                                      b_min=b_min, b_base=b_base, b_max=b_max)
         xguide --> xname
         yguide --> yname
-        title  --> _titleFor(behavior; varies=vary)
+        title  --> _titleFor(rule; varies=vary)
         seriestype --> :heatmap
         return xs, ys, zs
 
@@ -72,13 +73,13 @@ of change `r`; for setters it's the behavior value `b'`.
     end
 end
 
-_yguide(b::Behavior) = b.type == "setter" ? b.name : "d($(b.name))/dt"
+_yguide(b::BehaviorRule) = b.type == :setter ? b.behavior : "d($(b.behavior))/dt"
 
-_signalLabel(b::Behavior) = string(b.signal.mediator, " / ",
-                                   isempty(b.signal.increasing_signal) ? "" : b.signal.increasing_signal.aggregator)
+_signalLabel(b::BehaviorRule) = string(b.mediator.kind, " / ",
+                                   isempty(b.mediator.increasing.aggregator.inputs) ? "" : b.mediator.increasing.aggregator.kind)
 
-function _titleFor(b::Behavior; varies=nothing)
-    base = "$(b.name) [$(b.type)]"
+function _titleFor(b::BehaviorRule; varies=nothing)
+    base = "$(b.behavior) [$(b.type)]"
     return varies === nothing ? base : base
 end
 

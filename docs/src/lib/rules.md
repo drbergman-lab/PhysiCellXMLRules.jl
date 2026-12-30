@@ -1,0 +1,15 @@
+```@meta
+CollapsedDocStrings = true
+```
+
+# Rule types
+
+The types that hold rules, their evaluation, the handling of dead cells,
+profiles, and the XML file itself are defined in [BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl) and
+exported from this package as well, so `using PhysiCellXMLRules` is enough to
+build, read, and evaluate rules.
+
+```@autodocs
+Modules = [BehaviorRules]
+Pages = ["tree.jl", "evaluate.jl", "dead_cells.jl", "profiles.jl", "xml.jl"]
+```

@@ -2,16 +2,15 @@
 CollapsedDocStrings = true
 ```
 
-# Write XML
+# Read CSV, write XML
 
-Writes the XML file for behavior rulesets.
-Note, when importing a CSV to write to XML, the full expressiveness of the XML format is not available.
-In particular, the following cannot be read in from a CSV:
-- hierarchical rulesets (those with mediators and aggregators below the top two levels)
-- mediator/aggregator functions
-- attenuator/accumulator behaviors (only setters)
+Read PhysiCell's CSV rules and write rules as XML. A CSV cannot say everything
+the XML can:
+- nested signals (a mediator or aggregator as an input)
+- mediator and aggregator functions other than the defaults
+- attenuator and accumulator behaviors (only setters)
 
-```@autodocs
-Modules = [PhysiCellXMLRules]
-Pages = ["write_xml.jl"]
+```@docs
+readCSVRules
+writeXMLRules
 ```

@@ -2,26 +2,21 @@ module PhysiCellXMLRules
 
 using BehaviorRules
 
-# The rule names, parameter checks, and response formulas are those of BehaviorRules.jl.
-export canonicalSignalType, canonicalAggregator, canonicalMediator
-export canonicalBehaviorType, canonicalDirection, canonicalResponse
-export signalTypeNames, elementNames
-export ValidationIssue
-export validateElements, validateHillParameters, validateLinearParameters, validateHeavisideParameters
-export validateResponseLimits, validateBehaviorEndpoints, throwOnError
-export partialHillResponse, saturatingResponse, hillResponse
-export linearResponse, heavisideResponse, referenceDifference
-export aggregateResponse, mediateResponse
-export UnsupportedRuleError
+#=
+The rules themselves are those of BehaviorRules.jl: the names, the checks, the
+formulas, the types that hold rules, and the XML file. This package converts
+PhysiCell's CSV rules to and from them and adds tools for looking at rules.
+Everything BehaviorRules exports is exported here too, so `using
+PhysiCellXMLRules` is enough to build, read, and evaluate rules.
+=#
+for name in names(BehaviorRules)
+    name === :BehaviorRules || @eval export $name
+end
 
-include("helpers.jl")
-include("write_xml.jl")
-include("parse_xml.jl")
-include("validate.jl")
+include("rules.jl")
+include("csv.jl")
 include("summarize.jl")
-include("evaluate.jl")
 include("dose_response.jl")
 include("html.jl")
-include("export.jl")
 
 end

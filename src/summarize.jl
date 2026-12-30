@@ -12,97 +12,77 @@ summarizeRulesXML("config/cell_rules.xml")
 ```
 
 See also: [`summarizeRules`](@ref) (operates on an already-parsed
-`Vector{BehaviorRuleset}`), [`parseRulesXML`](@ref), and
+`BehaviorRules.Rules`), [`parseRulesXML`](@ref), and
 [`validateRulesXML`](@ref).
 """
 summarizeRulesXML(path::AbstractString) = summarizeRulesXML(stdout, path)
-function summarizeRulesXML(io::IO, path::AbstractString)
-    rulesets = parseRulesXML(path)
-    summarizeRules(io, rulesets)
-end
+summarizeRulesXML(io::IO, path::AbstractString) = summarizeRules(io, parseRulesXML(path))
 
 """
-    summarizeRules([io::IO=stdout,] rulesets::Vector{BehaviorRuleset})
+    summarizeRules([io::IO=stdout,] rules)
 
-Print a summary of an already-parsed vector of [`BehaviorRuleset`](@ref).
+Print a summary of rules already read: a `BehaviorRules.Rules` or a vector of
+`BehaviorRuleset`.
 """
-summarizeRules(rulesets::AbstractVector{BehaviorRuleset}) = summarizeRules(stdout, rulesets)
+summarizeRules(rules::Union{Rules,AbstractVector{BehaviorRuleset}}) = summarizeRules(stdout, rules)
+summarizeRules(io::IO, rules::Rules) = summarizeRules(io, rules.rulesets)
 function summarizeRules(io::IO, rulesets::AbstractVector{BehaviorRuleset})
-    for (i, rs) in enumerate(rulesets)
+    for (i, ruleset) in enumerate(rulesets)
         i == 1 || println(io)
-        _summarizeRuleset(io, rs)
+        println(io, "cell_type: ", ruleset.cell_type)
+        for rule in ruleset.rules
+            _summarizeRule(io, rule, 1)
+        end
     end
 end
 
-function _summarizeRuleset(io::IO, rs::BehaviorRuleset)
-    println(io, "cell_type: ", rs.cell_type)
-    for behavior in rs.behaviors
-        _summarizeBehavior(io, behavior, 1)
+function _summarizeRule(io::IO, rule::BehaviorRule, depth::Int)
+    extras = [string(rule.type)]
+    if rule.type != :setter
+        isnothing(rule.behavior_base) || push!(extras, "behavior_base=$(rule.behavior_base)")
+        isnothing(rule.behavior_saturation) || push!(extras, "behavior_saturation=$(rule.behavior_saturation)")
+    end
+    println(io, "  "^depth, "behavior \"", rule.behavior, "\"  [", join(extras, ", "), "]")
+    _summarizeSignal(io, rule.mediator, depth + 1)
+end
+
+function _summarizeSignal(io::IO, m::Mediator, depth::Int)
+    suffix = isnothing(m.base_value) ? "" : "  [base_value=$(m.base_value)]"
+    println(io, "  "^depth, "mediator: ", m.kind, suffix)
+    for (branch, label) in ((m.increasing, "increasing_signals"), (m.decreasing, "decreasing_signals"))
+        isempty(branch.aggregator.inputs) && continue
+        extras = ["aggregator=$(branch.aggregator.kind)"]
+        isnothing(branch.max_response) || push!(extras, "max_response=$(branch.max_response)")
+        println(io, "  "^(depth + 1), label, "  [", join(extras, ", "), "]")
+        for input in branch.aggregator.inputs
+            _summarizeSignal(io, input, depth + 2)
+        end
     end
 end
 
-function _summarizeBehavior(io::IO, behavior::Behavior, depth::Int)
-    pad = "  "^depth
-    extras = String[]
-    if behavior.type == "setter"
-        push!(extras, "setter")
-    else
-        push!(extras, behavior.type)
-        isnothing(behavior.behavior_base) || push!(extras, "behavior_base=$(behavior.behavior_base)")
-        isnothing(behavior.behavior_saturation) || push!(extras, "behavior_saturation=$(behavior.behavior_saturation)")
-    end
-    println(io, pad, "behavior \"", behavior.name, "\"  [", join(extras, ", "), "]")
-    _summarizeSignal(io, behavior.signal, depth + 1; base_label="base_value")
-end
-
-function _summarizeSignal(io::IO, m::MediatorSignal, depth::Int; base_label::AbstractString="base_value")
-    pad = "  "^depth
-    extras = String[]
-    isnothing(m.base) || push!(extras, "$base_label=$(m.base)")
-    suffix = isempty(extras) ? "" : "  [" * join(extras, ", ") * "]"
-    println(io, pad, "mediator: ", m.mediator, suffix)
-    if !isempty(m.increasing_signal)
-        _summarizeAggregatorBranch(io, m.increasing_signal, m.max, "increasing_signals", depth + 1)
-    end
-    if !isempty(m.decreasing_signal)
-        _summarizeAggregatorBranch(io, m.decreasing_signal, m.min, "decreasing_signals", depth + 1)
+function _summarizeSignal(io::IO, a::Aggregator, depth::Int)
+    println(io, "  "^depth, "nested aggregator  [aggregator=", a.kind, "]")
+    for input in a.inputs
+        _summarizeSignal(io, input, depth + 1)
     end
 end
 
-function _summarizeAggregatorBranch(io::IO, agg::AggregatorSignal, max_response, branch_label::AbstractString, depth::Int)
-    pad = "  "^depth
-    extras = ["aggregator=$(agg.aggregator)"]
-    isnothing(max_response) || push!(extras, "max_response=$(max_response)")
-    println(io, pad, branch_label, "  [", join(extras, ", "), "]")
-    for s in agg.signals
-        _summarizeSignal(io, s, depth + 1)
+_summarizeSignal(io::IO, s::ConstantSignal, depth::Int) = println(io, "  "^depth, "constant ", s.value)
+
+function _summarizeSignal(io::IO, s::AbstractSignal, depth::Int)
+    e = _elementary(s)
+    if isnothing(e)
+        #! a transformer of another signal: its own line, then what it transforms
+        println(io, "  "^depth, _describeTransformer(s), " of")
+        return _summarizeSignal(io, s.input, depth + 1)
     end
+    reference = isnothing(e.reference) ? "" : ", reference=$(_direction(e.reference.increasing)) from $(e.reference.value)"
+    println(io, "  "^depth, "signal \"", e.raw.name, "\": ", _describeTransformer(s),
+            "  [applies_to_dead=", e.raw.applies_to_dead, reference, "]")
 end
 
-function _summarizeSignal(io::IO, agg::AggregatorSignal, depth::Int)
-    pad = "  "^depth
-    extras = ["aggregator=$(agg.aggregator)"]
-    isnothing(agg.max_response) || push!(extras, "max_response=$(agg.max_response)")
-    println(io, pad, "nested aggregator  [", join(extras, ", "), "]")
-    for s in agg.signals
-        _summarizeSignal(io, s, depth + 1)
-    end
-end
-
-function _summarizeSignal(io::IO, s::ElementarySignal, depth::Int)
-    pad = "  "^depth
-    println(io, pad, "signal \"", s.name, "\": ", _describeTransformer(s),
-            "  [applies_to_dead=", s.applies_to_dead, _referenceSuffix(s), "]")
-end
-
-_referenceSuffix(s::AbsoluteSignal) = ""
-function _referenceSuffix(s::RelativeSignal)
-    isnothing(s.reference) && return ""
-    return ", reference=$(s.reference.type) from $(s.reference.value)"
-end
-
-_describeTransformer(s::PartialHillSignal) = "PartialHill(half_max=$(s.p.half_max), hill_power=$(s.p.hill_power))"
-_describeTransformer(s::HillSignal) = "Hill(half_max=$(s.p.half_max), hill_power=$(s.p.hill_power))"
-_describeTransformer(s::IdentitySignal) = "Identity"
-_describeTransformer(s::LinearSignal) = "Linear($(s.type), signal_min=$(s.signal_min), signal_max=$(s.signal_max))"
-_describeTransformer(s::HeavisideSignal) = "Heaviside($(s.type), threshold=$(s.threshold))"
+_describeTransformer(s::PartialHill) = "PartialHill(half_max=$(halfMax(s)), hill_power=$(s.hill_power))"
+_describeTransformer(s::Hill) = "Hill(half_max=$(halfMax(s)), hill_power=$(s.hill_power))"
+_describeTransformer(::Union{RawSignal,Reference}) = "Identity"
+_describeTransformer(s::Linear) = "Linear($(_direction(s.increasing)), signal_min=$(s.signal_min), signal_max=$(s.signal_max))"
+_describeTransformer(s::Heaviside) = "Heaviside($(_direction(s.increasing)), threshold=$(s.threshold))"

@@ -304,7 +304,7 @@ From a REPL with `Plots` loaded:
 ```julia
 using Plots, PhysiCellXMLRules
 rs = parseRulesXML("test/assets/multi_signal_rules.xml")
-b = rs[1].behaviors[1]
+b = rs[1].rules[1]
 plot(b; vary=("oxygen", "pressure"),
        signal_ranges=Dict("oxygen"=>(0,40), "pressure"=>(0,1)))
 ```
@@ -322,7 +322,7 @@ accumulator/attenuator) at any set of raw signal values:
 ```julia
 rs = parseRulesXML("test/assets/extended_cell_rules.xml")
 by = Dict(r.cell_type => r for r in rs)
-tent = by["tent"].behaviors[1]
+tent = by["tent"].rules[1]
 
 # Sweep the tent rule across "time" 0..60 and print the curve:
 for t in 0:5:60
@@ -331,27 +331,28 @@ for t in 0:5:60
 end
 ```
 
-`b_min` / `b_base` / `b_max` keyword arguments override the mediator's
-stored `min` / `base` / `max` values for the call, so you can explore
-"what if I changed the max_response without editing the XML?" without
-mutating the tree.
+`b_min` / `b_base` / `b_max` keyword arguments replace the rule's
+decreasing max response, base value, and increasing max response for the
+call, so you can explore "what if I changed the max_response?" without
+editing the XML.
 
 ## Editing rules and saving them back
 
-`writeXMLRules` has a typed-tree overload that's the inverse of
-`parseRulesXML`. Modifications you make in Julia (or in the HTML
-explorer, where the Save XML button does the same thing in JS) round-trip
-faithfully — including auto-assigned `id` attributes for sibling
-disambiguation (see the [Features](@ref Features) page).
+`writeXMLRules` also takes rules, and is then the inverse of
+`parseRulesXML`: what it writes reads back as the same rules, with `id`
+attributes assigned to tell same-named siblings apart (see the
+[Features](@ref Features) page). The rule types are immutable, so an edit
+builds new rules from the parts of the old ones:
 
 ```julia
 rs = parseRulesXML("config/cell_rules.xml")
-# Bump the half_max on every elementary Hill signal in every behavior
-# (just to demonstrate; replace with whatever edit you actually need)
-for r in rs, b in r.behaviors
-    # …reach in and mutate the typed tree…
-end
-writeXMLRules("config/cell_rules.modified.xml", rs; force=true)
+# Double the increasing max response of every rule that has one
+double(b::Branch) = Branch(b.aggregator, isnothing(b.max_response) ? nothing : 2 * b.max_response)
+double(m::Mediator) = Mediator(; kind=m.kind, decreasing=m.decreasing, increasing=double(m.increasing), base_value=m.base_value)
+double(r::BehaviorRule) = BehaviorRule(r.behavior, double(r.mediator); type=r.type,
+                                       behavior_base=r.behavior_base, behavior_saturation=r.behavior_saturation)
+edited = [BehaviorRuleset(r.cell_type, double.(r.rules)) for r in rs]
+writeXMLRules("config/cell_rules.modified.xml", edited; force=true)
 ```
 
 ## Opening the interactive explorer
@@ -372,7 +373,7 @@ What you get in the browser:
 - A plot pane — Plotly line for 1D, heatmap with labelled colorbar for 2D.
 - Sidebar with a behavior-meta card (editable mediator scalars
   `b₀`/`b₋`/`b₊` with monotonicity enforced exactly as in
-  `MediatorSignal`).
+  `Mediator`).
 - Section headers for `increasing_signals` / `decreasing_signals` (only
   the populated branches appear), each labelled with its aggregator.
 - One card per elementary signal: axis selector (x / y / fixed),
@@ -382,6 +383,4 @@ What you get in the browser:
 
 Behaviors that use custom mediators / aggregators or hierarchical
 sub-signals show a yellow banner in place of the plot — the parser and
-validator handle them fine, but the in-browser evaluator does not
-(custom hooks live in PhysiCell's `custom.cpp`; hierarchical signals
-are slated for v2 of the explorer).
+validator handle them fine, but the in-browser evaluator does not.

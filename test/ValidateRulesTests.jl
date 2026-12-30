@@ -53,7 +53,7 @@ end
         close(io)
         report = validateRulesXML(path)
         @test !isvalid(report)
-        @test PhysiCellXMLRules.nerrors(report) == 2
+        @test count(i -> i.severity == :error, report.issues) == 2
     end
 end
 
@@ -78,11 +78,11 @@ end
         close(io)
         report = validateRulesXML(path)
         @test isvalid(report)  # warnings only, not errors
-        @test PhysiCellXMLRules.nwarnings(report) >= 2
+        @test count(i -> i.severity == :warning, report.issues) >= 2
     end
 end
 
-@testset "validateRulesXML — redundant direction on Hill" begin
+@testset "validateRulesXML — a direction on a Hill signal has no effect" begin
     mktemp() do path, io
         write(io, """
         <behavior_rulesets><behavior_ruleset name="c"><behavior name="b">
@@ -96,6 +96,6 @@ end
         close(io)
         report = validateRulesXML(path)
         @test isvalid(report)
-        @test any(i -> occursin("redundant", i.message), report.issues)
+        @test any(i -> i.kind == :no_effect, report.issues)
     end
 end

@@ -1,10 +1,11 @@
 # [XSD schema](@id Schema)
 
-The repository ships an XML Schema Definition for the rules XML
-grammar:
+The rules XML grammar has an XML Schema Definition, which ships with
+[BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl):
 
-```
-schemas/cell_rules.xsd
+```julia
+using PhysiCellXMLRules
+schema = joinpath(pkgdir(PhysiCellXMLRules.BehaviorRules), "schemas", "behavior_rules-1.0.xsd")
 ```
 
 It is the machine-readable counterpart to the [Features](@ref Features)
@@ -19,7 +20,7 @@ page. Two audiences:
   without spinning up Julia:
 
 ```sh
-xmllint --schema schemas/cell_rules.xsd --noout my_cell_rules.xml
+xmllint --schema behavior_rules-1.0.xsd --noout my_cell_rules.xml
 ```
 
 ## What the schema enforces
@@ -59,4 +60,4 @@ These constraints can't be expressed in XSD 1.0 and remain the job of
 The recommended workflow is: schema validation as a fast structural
 gate (editors, CI), then [`validateRulesXML`](@ref) for the semantic
 checks above plus warnings (accumulator missing `<behavior_saturation>`,
-redundant `<type>` on a Hill signal, etc.).
+a `<type>` on a Hill signal, where it has no effect, etc.).

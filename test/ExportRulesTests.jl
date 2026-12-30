@@ -69,16 +69,22 @@ exportCSVRules("./test_elementary_sans_type.csv", "./test_elementary_sans_type.x
 #! test export with unsupported elementary signal type
 set_attribute(e_signal, "type", "unsupported_type")
 save_file(xml_doc, "./test_elementary_unsupported_type.xml")
-@test_throws PhysiCellXMLRules.UnsupportedSignalTypeError exportCSVRules("./test_elementary_unsupported_type.csv", "./test_elementary_unsupported_type.xml")
+@test_throws ArgumentError exportCSVRules("./test_elementary_unsupported_type.csv", "./test_elementary_unsupported_type.xml")
+@test !isfile("./test_elementary_unsupported_type.csv")
+
+#! a signal that is not one transformer of one named signal has no CSV row
+composed = Rules([BehaviorRuleset(cell_type, [BehaviorRule(behavior_name, Mediator(; increasing=Branch([Hill(Linear("pressure", 0.0, 1.0), 0.5, 2.0)], 1.0)))])])
+@test_throws PhysiCellXMLRules.UnsupportedSignalTypeError exportCSVRules("./test_composed.csv", composed)
+@test !isfile("./test_composed.csv")
 try
-    exportCSVRules("./test_elementary_unsupported_type_2.csv", "./test_elementary_unsupported_type.xml")
+    exportCSVRules("./test_composed.csv", composed)
 catch e
     @test e isa PhysiCellXMLRules.UnsupportedSignalTypeError
     @test e.cell_type == cell_type
     @test e.behavior_name == behavior_name
     @test e.signal_name == "pressure"
-    @test e.signal_type == "unsupported_type"
-    showerror(stdout, e)
+    @test e.signal_type == "hill"
+    @test occursin("cannot be written as a CSV row", sprint(showerror, e))
 end
 
 #! test export with missing max_response in aggregator
@@ -177,14 +183,11 @@ function export_rows(rulesets, tag::AbstractString)
 end
 
 function composite_sibling_rulesets(mediator_first::Bool)
-    elementary = PhysiCellXMLRules.PartialHillSignal("pressure", 0.5, 4.0, false)
-    nested = PhysiCellXMLRules.MediatorSignal([PhysiCellXMLRules.HillSignal("oxygen", 2.0, 20.0, false)],
-                                              [PhysiCellXMLRules.HeavisideSignal("glucose", 10.0, false)])
+    elementary = PartialHill("pressure", 0.5, 4.0)
+    nested = Mediator(; decreasing=Branch([Hill("oxygen", 2.0, 20.0)]), increasing=Branch([Heaviside("glucose", 10.0)]), base_value=0.0)
     signals = mediator_first ? [nested, elementary] : [elementary, nested]
-    increasing_signals = PhysiCellXMLRules.AggregatorSignal(PhysiCellXMLRules.AbstractSignal[signals...])
-    mediator = PhysiCellXMLRules.MediatorSignal(PhysiCellXMLRules.AggregatorSignal(PhysiCellXMLRules.AbstractSignal[]),
-                                                increasing_signals, nothing, 0.5, 1.2)
-    return [BehaviorRuleset("cd8", [PhysiCellXMLRules.Behavior("attack cancer", mediator)])]
+    mediator = Mediator(; increasing=Branch(signals, 1.2), base_value=0.5)
+    return [BehaviorRuleset("cd8", [BehaviorRule("attack cancer", mediator)])]
 end
 
 rows_elementary_first = export_rows(composite_sibling_rulesets(false), "elementary_first")

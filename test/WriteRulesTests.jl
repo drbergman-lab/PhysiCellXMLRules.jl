@@ -43,18 +43,6 @@ writeXMLRules("./test_emptyish.xml", "./cell_rules_emptyish.csv")
 n_lines = open("./test_emptyish.xml", "r") do f; countlines(f); end
 @test n_lines == 2 # the encoding line and the </hypothesis_rulesets> line
 
-# test errors
-behavior_element = new_element("behavior")
-@test_throws ArgumentError PhysiCellXMLRules.getElement(behavior_element, "signals"; require_exist=true)
-
-increasing_signals = PhysiCellXMLRules.createElement(behavior_element, "increasing_signals")
-@test_throws ArgumentError PhysiCellXMLRules.createElement(behavior_element, "increasing_signals")
-
-PhysiCellXMLRules.createElementByAttribute(increasing_signals, "signal", "name", "pressure")
-@test_throws ArgumentError PhysiCellXMLRules.createElementByAttribute(increasing_signals, "signal", "name", "pressure")
-
-@test_throws ArgumentError PhysiCellXMLRules.getElementByAttribute(increasing_signals, "signal", "name", "oxygen"; require_exist=true)
-
 #! Test more advanced rules
 csv_text = """
 cell_type_1,pressure (from 0.25),decreases,cycle entry,0.0,0.5,4.0,0
@@ -73,32 +61,31 @@ end
 writeXMLRules("./test_advanced.xml", "./cell_rules_advanced.csv")
 
 #! test hierarchical rules
-advanced_xml_doc = XMLDocument()
-xml_root = create_root(advanced_xml_doc, "behavior_rulesets")
-
 cell_type = "cd8"
 behavior_name = "attack cancer"
 
-decreasing_signal_1 = PhysiCellXMLRules.PartialHillSignal("pressure", 0.5, 4.0, false)
+decreasing_signal_1 = PartialHill("pressure", 0.5, 4.0)
 
-elem_signal_1 = PhysiCellXMLRules.HillSignal("oxygen", 2.0, 20.0, false)
-elem_signal_2 = PhysiCellXMLRules.HeavisideSignal("glucose", 10.0, true)
-decreasing_signal_2 = PhysiCellXMLRules.MediatorSignal([elem_signal_1], [elem_signal_2])
+elem_signal_1 = Hill("oxygen", 2.0, 20.0)
+elem_signal_2 = Heaviside(RawSignal("glucose", true), 10.0)
+decreasing_signal_2 = Mediator(; decreasing=Branch([elem_signal_1]), increasing=Branch([elem_signal_2]), base_value=0.5)
 
-decreasing_signals = [decreasing_signal_1, decreasing_signal_2] |> PhysiCellXMLRules.AggregatorSignal
-
-aggregator = PhysiCellXMLRules.AggregatorSignal(PhysiCellXMLRules.LinearSignal("contact with cancer", 0.8, 2.2, false))
-increasing_signals = PhysiCellXMLRules.AggregatorSignal(aggregator)
+aggregator = Aggregator([Linear("contact with cancer", 0.8, 2.2)])
 
 min, base, max = 0.1, 0.5, 1.2
-mediator = PhysiCellXMLRules.MediatorSignal(decreasing_signals, increasing_signals, min, base, max)
-behavior = PhysiCellXMLRules.Behavior(behavior_name, mediator)
-PhysiCellXMLRules.addRule!(xml_root, cell_type, behavior)
+mediator = Mediator(; decreasing=Branch([decreasing_signal_1, decreasing_signal_2], min),
+                      increasing=Branch([aggregator], max), base_value=base)
+writeXMLRules("./test_super_advanced.xml", [BehaviorRuleset(cell_type, [BehaviorRule(behavior_name, mediator)])])
 
-save_file(advanced_xml_doc, "./test_super_advanced.xml")
+#! the rules of a CSV are those of the XML written from it
+@test readCSVRules("./cell_rules_advanced.csv") == parseRulesXML("./test_advanced.xml")
+@test readCSVRules("./cell_rules.csv").dead_cells == :zero_response
 
-#! test behavior with non-mediator signal
-@test_throws ArgumentError PhysiCellXMLRules.Behavior("cycle entry", aggregator)
+#! rows for one behavior must agree on the max response of a side
+open("cell_rules_two_max_responses.csv", "w") do f
+    write(f, "c,x,increases,b,1.0,0.5,4.0,0\nc,y,increases,b,2.0,0.5,4.0,0\n")
+end
+@test_throws AssertionError readCSVRules("./cell_rules_two_max_responses.csv")
 
 #! Test write on pseudo-exported csv
 csv_text = """

@@ -9,7 +9,7 @@ Write a single self-contained HTML file at `path_to_html` for interactively
 exploring the rules in `source`. `source` can be either:
 
 - a path to a rules XML file, or
-- a `Vector{BehaviorRuleset}` already returned by [`parseRulesXML`](@ref).
+- rules already read: what [`parseRulesXML`](@ref) returns, or a vector of `BehaviorRuleset`.
 
 The HTML loads `plotly.js` from a CDN (`https://cdn.plot.ly/`) and renders:
 
@@ -21,11 +21,10 @@ The HTML loads `plotly.js` from a CDN (`https://cdn.plot.ly/`) and renders:
   when only one signal is varied, a 2D heatmap when two are varied.
 
 Behaviors that use a `custom` mediator/aggregator, or that contain
-hierarchical (composite) sub-signals, are listed in the dropdown but show
-a banner in place of the plot instead of evaluating: the former are
-delegated to PhysiCell's `custom.cpp`, the latter are slated for v2 of
-the explorer. The XML parser, validator, and CSV exporter still handle
-them — only the in-browser evaluator currently does not.
+signals that are not one transformer of one named signal, are listed in the
+dropdown but show a banner in place of the plot: the former are computed by
+the simulator's own code, and the explorer's evaluator does not handle the
+latter.
 
 ```julia
 exportInteractiveHTML("explorer.html", "config/cell_rules.xml")
@@ -43,11 +42,17 @@ function exportInteractiveHTML(path_to_html::AbstractString, path_to_xml::Abstra
     return _writeExplorer(path_to_html, rulesets; title=something(title, basename(path_to_xml)), force=force)
 end
 
+exportInteractiveHTML(path_to_html::AbstractString, rules::Rules; kwargs...) = exportInteractiveHTML(path_to_html, rules.rulesets; kwargs...)
+
 function exportInteractiveHTML(path_to_html::AbstractString, rulesets::AbstractVector{BehaviorRuleset};
                                force::Bool=false, title::Union{Nothing,AbstractString}=nothing)
     @assert splitext(path_to_html)[2] == ".html" "Output path must end with .html. Got $(path_to_html)"
     @assert force || !isfile(path_to_html) "$(path_to_html) already exists. Pass `force=true` to overwrite."
     return _writeExplorer(path_to_html, rulesets; title=something(title, "rules"), force=force)
+end
+
+function _writeExplorer(path_to_html::AbstractString, rules::Rules; kwargs...)
+    return _writeExplorer(path_to_html, rules.rulesets; kwargs...)
 end
 
 function _writeExplorer(path_to_html::AbstractString, rulesets::AbstractVector{BehaviorRuleset};
@@ -61,7 +66,7 @@ function _writeExplorer(path_to_html::AbstractString, rulesets::AbstractVector{B
     return path_to_html
 end
 
-# ─── JSON serializer (tiny, just what the explorer template needs) ─────────
+_rulesToJSON(rules::Rules) = _rulesToJSON(rules.rulesets)
 function _rulesToJSON(rulesets::AbstractVector{BehaviorRuleset})
     obj = Dict{String,Any}("rulesets" => [_rulesetToJSON(rs) for rs in rulesets])
     io = IOBuffer()
@@ -71,71 +76,67 @@ end
 
 _rulesetToJSON(rs::BehaviorRuleset) = Dict{String,Any}(
     "cell_type" => rs.cell_type,
-    "behaviors" => [_behaviorToJSON(b) for b in rs.behaviors],
+    "behaviors" => [_ruleToJSON(rule) for rule in rs.rules],
 )
 
-function _behaviorToJSON(b::Behavior)
-    m = b.signal::MediatorSignal
+function _ruleToJSON(rule::BehaviorRule)
+    m = rule.mediator
     return Dict{String,Any}(
-        "name"                => b.name,
-        "type"                => b.type,
-        "behavior_base"       => b.behavior_base,
-        "behavior_saturation" => b.behavior_saturation,
+        "name"                => rule.behavior,
+        "type"                => string(rule.type),
+        "behavior_base"       => rule.behavior_base,
+        "behavior_saturation" => rule.behavior_saturation,
         "mediator"            => Dict{String,Any}(
-            "name"       => m.mediator,
-            "base_value" => m.base,
+            "name"       => string(m.kind),
+            "base_value" => m.base_value,
         ),
-        "increasing" => _aggToJSON(m.increasing_signal, m.max),
-        "decreasing" => _aggToJSON(m.decreasing_signal, m.min),
+        "increasing" => _branchToJSON(m.increasing),
+        "decreasing" => _branchToJSON(m.decreasing),
     )
 end
 
-_aggToJSON(::Nothing, _) = nothing
-function _aggToJSON(agg::AggregatorSignal, max_response)
-    isempty(agg) && return nothing
+function _branchToJSON(branch::Branch)
+    inputs = branch.aggregator.inputs
+    isempty(inputs) && return nothing
+    #! signals that share a name are told apart in the explorer by an id, as in the XML
+    names = [(e = _elementary(input); isnothing(e) ? nothing : e.raw.name) for input in inputs]
+    seen = Dict{String,Int}()
+    signals = map(inputs, names) do input, name
+        id = nothing
+        if !isnothing(name) && count(==(name), names) > 1
+            id = seen[name] = get(seen, name, 0) + 1
+        end
+        _signalToJSON(input, id)
+    end
     return Dict{String,Any}(
-        "aggregator"   => agg.aggregator,
-        "max_response" => max_response,
-        "signals"      => [_signalToJSON(s) for s in agg.signals],
+        "aggregator"   => string(branch.aggregator.kind),
+        "max_response" => branch.max_response,
+        "signals"      => signals,
     )
 end
 
-function _signalToJSON(s::ElementarySignal)
+#! what the explorer cannot evaluate is marked composite, and it shows a banner for the behavior
+_signalToJSON(s::Aggregator, id) = Dict{String,Any}("kind" => "composite", "composite" => "aggregator", "aggregator" => string(s.kind), "max_response" => nothing, "id" => id)
+_signalToJSON(s::Mediator, id) = Dict{String,Any}("kind" => "composite", "composite" => "mediator", "mediator" => string(s.kind), "id" => id)
+function _signalToJSON(s::AbstractSignal, id)
+    e = _elementary(s)
+    isnothing(e) && return Dict{String,Any}("kind" => "composite", "composite" => lowercase(string(nameof(typeof(s)))), "id" => id)
     return Dict{String,Any}(
         "kind"            => "elementary",
-        "name"            => s.name,
-        "transformer"     => _transformerName(s),
+        "name"            => e.raw.name,
+        "transformer"     => e.type,
         "params"          => _signalParams(s),
-        "applies_to_dead" => s.applies_to_dead,
-        "reference"       => _referenceToJSON(_referenceOf(s)),
-        "id"              => s.id,
+        "applies_to_dead" => e.raw.applies_to_dead,
+        "reference"       => isnothing(e.reference) ? nothing : Dict{String,Any}("type" => _direction(e.reference.increasing), "value" => e.reference.value),
+        "id"              => id,
     )
 end
-function _signalToJSON(s::AggregatorSignal)
-    return Dict{String,Any}("kind" => "composite", "composite" => "aggregator", "aggregator" => s.aggregator, "max_response" => s.max_response, "id" => s.id)
-end
-function _signalToJSON(s::MediatorSignal)
-    return Dict{String,Any}("kind" => "composite", "composite" => "mediator", "mediator" => s.mediator, "id" => s.id)
-end
 
-_transformerName(::PartialHillSignal) = "partial_hill"
-_transformerName(::HillSignal)        = "hill"
-_transformerName(::IdentitySignal)    = "identity"
-_transformerName(::LinearSignal)      = "linear"
-_transformerName(::HeavisideSignal)   = "heaviside"
+_signalParams(s::Union{PartialHill,Hill}) = Dict{String,Any}("half_max"=>halfMax(s), "hill_power"=>s.hill_power)
+_signalParams(::AbstractSignal)   = Dict{String,Any}()
+_signalParams(s::Linear)          = Dict{String,Any}("signal_min"=>s.signal_min, "signal_max"=>s.signal_max, "direction"=>_direction(s.increasing))
+_signalParams(s::Heaviside)       = Dict{String,Any}("threshold"=>s.threshold, "direction"=>_direction(s.increasing))
 
-_signalParams(s::PartialHillSignal) = Dict{String,Any}("half_max"=>s.p.half_max, "hill_power"=>s.p.hill_power)
-_signalParams(s::HillSignal)        = Dict{String,Any}("half_max"=>s.p.half_max, "hill_power"=>s.p.hill_power)
-_signalParams(::IdentitySignal)     = Dict{String,Any}()
-_signalParams(s::LinearSignal)      = Dict{String,Any}("signal_min"=>s.signal_min, "signal_max"=>s.signal_max, "direction"=>s.type)
-_signalParams(s::HeavisideSignal)   = Dict{String,Any}("threshold"=>s.threshold, "direction"=>s.type)
-
-_referenceOf(s::RelativeSignal) = s.reference
-_referenceOf(::AbsoluteSignal)  = nothing
-_referenceToJSON(::Nothing)     = nothing
-_referenceToJSON(r::SignalReference) = Dict{String,Any}("type" => r.type, "value" => r.value)
-
-# Minimal JSON writer (no external dep) ──────────────────────────────────────
 function _writeJSON(io::IO, v)
     if v === nothing
         print(io, "null")

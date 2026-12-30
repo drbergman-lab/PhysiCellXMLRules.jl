@@ -487,7 +487,7 @@ function selectInput(options, getter, setter) {
   sel.addEventListener("change", () => setter(sel.value));
   return sel;
 }
-// Mirrors the MediatorSignal monotonicity assertion in src/write_xml.jl:
+// Mirrors the check on a mediator's limits in BehaviorRules.jl (validateResponseLimits):
 //   b_- (decreasing max_response)  ≤  b_0 (base_value)  ≤  b_+ (increasing max_response)
 function validateMediatorScalars(b) {
   const b0 = b.mediator.base_value ?? DEFAULT_BBASE;
