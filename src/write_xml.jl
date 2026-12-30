@@ -366,6 +366,7 @@ function parseResponse(response::String)
 end
 
 function parseSignalType(signal_type::AbstractString)
+    signal_type = something(canonicalSignalType(signal_type), signal_type)
     signal_type = split(signal_type, "_") .|> uppercasefirst
     signal_symbol = "$(join(signal_type))Signal" |> Symbol
     return  eval(signal_symbol)

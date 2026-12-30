@@ -60,6 +60,19 @@ else
             code, _, _ = _xmllint(["--schema", _XSD, "--noout", path])
             @test code != 0
         end
+        # Synonyms of heaviside are allowed.
+        for type in ("step", "Step", "switch", "Switch")
+            mktemp() do path, io
+                write(io, """
+                <behavior_rulesets><behavior_ruleset name="c"><behavior name="b"><increasing_signals>
+                  <signal name="x" type="$type"><threshold>1</threshold><applies_to_dead>0</applies_to_dead></signal>
+                </increasing_signals></behavior></behavior_ruleset></behavior_rulesets>
+                """)
+                close(io)
+                code, _, _ = _xmllint(["--schema", _XSD, "--noout", path])
+                @test code == 0
+            end
+        end
         # note="..." attribute on a value element is allowed (PhysiCell
         # convention of inline doc attributes is honored by the schema).
         mktemp() do path, io

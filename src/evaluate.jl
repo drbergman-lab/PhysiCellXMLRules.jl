@@ -70,21 +70,11 @@ function evaluateSignal(s::IdentitySignal, raw::Real)
 end
 
 function evaluateSignal(s::LinearSignal, raw::Real)
-    w = s.signal_max - s.signal_min
-    w <= 0 && return 0.0
-    if s.type == "increasing"
-        return clamp((raw - s.signal_min) / w, 0.0, 1.0)
-    else
-        return clamp((s.signal_max - raw) / w, 0.0, 1.0)
-    end
+    return linearResponse(raw, s.signal_min, s.signal_max; increasing=s.type == "increasing")
 end
 
 function evaluateSignal(s::HeavisideSignal, raw::Real)
-    if s.type == "increasing"
-        return raw >= s.threshold ? 1.0 : 0.0
-    else
-        return raw <= s.threshold ? 1.0 : 0.0
-    end
+    return heavisideResponse(raw, s.threshold; increasing=s.type == "increasing")
 end
 
 #=
@@ -100,11 +90,8 @@ _referenceAdjust(s::IdentitySignal,    raw::Real) = _refShift(raw, 1.0,         
 
 _refShift(raw::Real, γ::Real, ::Nothing) = (float(raw), float(γ))
 function _refShift(raw::Real, γ::Real, ref::SignalReference)
-    if ref.type == "increasing"
-        return (max(raw - ref.value, 0.0), γ - ref.value)
-    else
-        return (max(ref.value - raw, 0.0), ref.value - γ)
-    end
+    increasing = ref.type == "increasing"
+    return (referenceDifference(raw, ref.value; increasing=increasing), referenceDifference(γ, ref.value; increasing=increasing))
 end
 
 # Signal name accessor (some elementary signals share this field already;
@@ -129,7 +116,7 @@ which are slated for v2.
 function evaluateAggregator(agg::AggregatorSignal, signals::AbstractDict{<:AbstractString,<:Real})
     isempty(agg) && return 0.0
     xs = [_evaluateAggChild(s, signals) for s in agg.signals]
-    return _reduce(Val(Symbol(agg.aggregator)), xs)
+    return _evaluateAggregate(Val(Symbol(agg.aggregator)), xs)
 end
 
 function _evaluateAggChild(s::ElementarySignal, signals::AbstractDict)
@@ -144,16 +131,9 @@ function _evaluateAggChild(::MediatorSignal, ::AbstractDict)
     throw(UnsupportedRuleError("hierarchical mediator signals are slated for v2; only elementary signal children are supported in v1"))
 end
 
-_reduce(::Val{:multivariate_hill}, xs) = (s = sum(xs); s / (1 + s))
-_reduce(::Val{:sum},               xs) = sum(xs)
-_reduce(::Val{:product},           xs) = prod(xs)
-_reduce(::Val{:min},               xs) = minimum(xs)
-_reduce(::Val{:max},               xs) = maximum(xs)
-_reduce(::Val{:mean},              xs) = mean(xs)
-_reduce(::Val{:median},            xs) = median(xs)
-_reduce(::Val{:geometric_mean},    xs) = prod(xs)^(1 / length(xs))
-_reduce(::Val{:first},             xs) = xs[1]
-_reduce(::Val{:custom},            xs) = throw(UnsupportedRuleError("custom aggregator: cannot evaluate in Julia (delegated to custom.cpp in PhysiCell)"))
+#! an infinite sum gives NaN here, but 1 in aggregateResponse
+_evaluateAggregate(::Val{:multivariate_hill}, xs) = (s = sum(xs); s / (1 + s))
+_evaluateAggregate(aggregator::Val, xs) = aggregateResponse(aggregator, xs)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Mediator evaluation
@@ -180,13 +160,8 @@ function evaluateMediator(m::MediatorSignal, signals::AbstractDict{<:AbstractStr
     bm = something(b_min,  m.min,  _DEFAULT_B_MIN)
     b0 = something(b_base, m.base, _DEFAULT_B_BASE)
     bM = something(b_max,  m.max,  _DEFAULT_B_MAX)
-    return _combine(Val(Symbol(m.mediator)), D, U, bm, b0, bM)
+    return mediateResponse(Val(Symbol(m.mediator)), D, U, bm, b0, bM)
 end
-
-_combine(::Val{:decreasing_dominant}, D, U, bm, b0, bM) = D * bm + (1 - D) * ((1 - U) * b0 + U * bM)
-_combine(::Val{:increasing_dominant}, D, U, bm, b0, bM) = U * bM + (1 - U) * ((1 - D) * b0 + D * bm)
-_combine(::Val{:neutral},             D, U, bm, b0, bM) = b0 + D * (bm - b0) + U * (bM - b0)
-_combine(::Val{:custom},              D, U, bm, b0, bM) = throw(UnsupportedRuleError("custom mediator: cannot evaluate in Julia (delegated to custom.cpp in PhysiCell)"))
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Top-level behavior evaluation

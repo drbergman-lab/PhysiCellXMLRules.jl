@@ -141,3 +141,15 @@ end
     lo, hi = PhysiCellXMLRules.suggestSignalRange(s)
     @test lo < hi
 end
+
+@testset "evaluateBehavior — matches the response formulas in range" begin
+    partial = PhysiCellXMLRules.PartialHillSignal("x", 2.0, 1.5, false)
+    hill = PhysiCellXMLRules.HillSignal("y", 0.5, 4.0, false)
+    m = PhysiCellXMLRules.MediatorSignal([partial], [partial, hill], 0.0, 1.0, 5.0)
+    b = PhysiCellXMLRules.Behavior("b", m)
+    for x in (0.0, 0.3, 2.0, 50.0), y in (0.0, 0.5, 3.0)
+        D = aggregateResponse("multivariate_hill", (partialHillResponse(x, 2.0, 1.5),))
+        U = aggregateResponse("multivariate_hill", (partialHillResponse(x, 2.0, 1.5), hillResponse(y, 0.5, 4.0)))
+        @test evaluateBehavior(b, Dict("x"=>x, "y"=>y)) ≈ mediateResponse("decreasing_dominant", D, U, 0.0, 1.0, 5.0)
+    end
+end

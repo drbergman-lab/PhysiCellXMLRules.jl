@@ -24,6 +24,10 @@ grammar](https://github.com/drbergman/PhysiCell/). The package lets you:
 - [`evaluateBehavior`](@ref) — compute the rule's output (behavior value
   for setters, rate of change for accumulator/attenuator) at a given set
   of raw signal values
+- Use the rules standard from another program: accepted names
+  ([Rule specification](lib/rule_spec.md)), checks on parsed values
+  ([Validate](lib/validate.md)), and response formulas
+  ([Response formulas](lib/formulas.md))
 - [`exportInteractiveHTML`](@ref) — write a single self-contained HTML
   file for exploring the rules in the browser (1D dose-response and 2D
   heatmaps, live parameter editing, save back to XML)

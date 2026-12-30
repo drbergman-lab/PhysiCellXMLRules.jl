@@ -13,28 +13,6 @@ struct BehaviorRuleset
     behaviors::Vector{Behavior}
 end
 
-#=
-Canonical names emitted/accepted by this package. Inputs are matched against
-these after normalisation (lowercase, with separators stripped) so that
-`partial_hill`, `partial hill`, and `PartialHill` are all equivalent.
-=#
-const _ELEMENTARY_TYPES = ("partial_hill", "hill", "linear", "heaviside", "identity")
-const _COMPOSITE_TYPES = ("mediator", "aggregator")
-const _MEDIATORS = ("decreasing_dominant", "increasing_dominant", "neutral", "custom")
-const _AGGREGATORS = ("multivariate_hill", "sum", "product", "mean", "min", "max", "median", "geometric_mean", "first", "custom")
-const _BEHAVIOR_TYPES = ("setter", "accumulator", "attenuator")
-const _DIRECTIONS = ("increasing", "decreasing")
-
-_normalize(s::AbstractString) = replace(lowercase(s), r"[_\s\-]" => "")
-
-function _match(s::AbstractString, candidates)
-    ns = _normalize(s)
-    for c in candidates
-        _normalize(c) == ns && return c
-    end
-    return nothing
-end
-
 """
     parseRulesXML(path_to_xml::AbstractString) -> Vector{BehaviorRuleset}
 
@@ -48,6 +26,7 @@ errors into a report instead, use [`validateRulesXML`](@ref).
 Signal type names, mediator names, and aggregator names are matched
 case-insensitively and treat space/underscore/hyphen as equivalent, so
 `"PartialHill"`, `"partial_hill"`, and `"partial hill"` all parse identically.
+The signal types `"step"` and `"switch"` parse as `"heaviside"`.
 """
 function parseRulesXML(path_to_xml::AbstractString)
     @assert isfile(path_to_xml) "Rules XML file not found: $(path_to_xml)"
@@ -85,7 +64,7 @@ function _parseBehavior(behavior_e::XMLElement, cell_type::AbstractString)
     where_str = "behavior '$behavior_name' (cell_type '$cell_type')"
 
     type_str = _childContent(behavior_e, "type", "setter")
-    canonical_type = _match(type_str, _BEHAVIOR_TYPES)
+    canonical_type = canonicalBehaviorType(type_str)
     isnothing(canonical_type) && throw(ArgumentError("Unknown behavior type '$type_str' in $where_str. Expected one of $(join(_BEHAVIOR_TYPES, ", "))."))
 
     behavior_base = _parseFloatChild(behavior_e, "behavior_base")
@@ -99,7 +78,7 @@ end
 
 function _parseMediatorBody(parent_e::XMLElement, where_str::AbstractString)
     mediator_name = _childContent(parent_e, "mediator", "decreasing_dominant")
-    canonical = _match(mediator_name, _MEDIATORS)
+    canonical = canonicalMediator(mediator_name)
     isnothing(canonical) && throw(ArgumentError("Unknown mediator '$mediator_name' in $where_str. Expected one of $(join(_MEDIATORS, ", "))."))
 
     base = _parseFloatChild(parent_e, "base_value")
@@ -118,7 +97,7 @@ end
 
 function _parseAggregatorBody(parent_e::XMLElement, where_str::AbstractString)
     aggregator_name = _childContent(parent_e, "aggregator", "multivariate_hill")
-    canonical = _match(aggregator_name, _AGGREGATORS)
+    canonical = canonicalAggregator(aggregator_name)
     isnothing(canonical) && throw(ArgumentError("Unknown aggregator '$aggregator_name' in $where_str. Expected one of $(join(_AGGREGATORS, ", "))."))
 
     max_response = _parseFloatChild(parent_e, "max_response")
@@ -136,12 +115,12 @@ function _parseSignal(signal_e::XMLElement, where_str::AbstractString)
     raw_type = isnothing(type_attr) ? "partial_hill" : type_attr
     id = _parseIdAttribute(signal_e, where_str)
 
-    canonical_composite = _match(raw_type, _COMPOSITE_TYPES)
-    if canonical_composite == "mediator"
+    canonical_type = canonicalSignalType(raw_type)
+    if canonical_type == "mediator"
         m = _parseMediatorBody(signal_e, "nested mediator signal in $where_str")
         return isnothing(id) ? m :
             MediatorSignal(m.decreasing_signal, m.increasing_signal, m.min, m.base, m.max, m.mediator; id=id)
-    elseif canonical_composite == "aggregator"
+    elseif canonical_type == "aggregator"
         agg, max_response = _parseAggregatorBody(signal_e, "nested aggregator signal in $where_str")
         # A nested <signal type="aggregator"> keeps its own <max_response> on
         # the AggregatorSignal (a mediator branch's lives on the MediatorSignal
@@ -150,8 +129,7 @@ function _parseSignal(signal_e::XMLElement, where_str::AbstractString)
                                 id=id, max_response=max_response)
     end
 
-    canonical_elem = _match(raw_type, _ELEMENTARY_TYPES)
-    isnothing(canonical_elem) && throw(ArgumentError(
+    isnothing(canonical_type) && throw(ArgumentError(
         "Unknown signal type='$raw_type' in $where_str. Expected one of $(join((_ELEMENTARY_TYPES..., _COMPOSITE_TYPES...), ", "))."))
 
     signal_name = attribute(signal_e, "name")
@@ -160,21 +138,21 @@ function _parseSignal(signal_e::XMLElement, where_str::AbstractString)
     applies_to_dead = _parseBoolChild(signal_e, "applies_to_dead")
     isnothing(applies_to_dead) && throw(ArgumentError("Elementary signal '$signal_name' in $where_str is missing <applies_to_dead>"))
 
-    if canonical_elem == "partial_hill" || canonical_elem == "hill"
+    if canonical_type == "partial_hill" || canonical_type == "hill"
         half_max = _parseRequiredFloat(signal_e, "half_max", signal_name, where_str)
         hill_power = _parseRequiredFloat(signal_e, "hill_power", signal_name, where_str)
         reference = SignalReference(signal_e)
-        T = canonical_elem == "partial_hill" ? PartialHillSignal : HillSignal
+        T = canonical_type == "partial_hill" ? PartialHillSignal : HillSignal
         return T(signal_name, half_max, hill_power, applies_to_dead, reference; id=id)
-    elseif canonical_elem == "identity"
+    elseif canonical_type == "identity"
         reference = SignalReference(signal_e)
         return IdentitySignal(signal_name, applies_to_dead, reference; id=id)
-    elseif canonical_elem == "linear"
+    elseif canonical_type == "linear"
         signal_min = _parseRequiredFloat(signal_e, "signal_min", signal_name, where_str)
         signal_max = _parseRequiredFloat(signal_e, "signal_max", signal_name, where_str)
         direction = _parseDirectionChild(signal_e, signal_name, where_str)
         return LinearSignal(signal_name, signal_min, signal_max, applies_to_dead, direction; id=id)
-    elseif canonical_elem == "heaviside"
+    elseif canonical_type == "heaviside"
         threshold = _parseRequiredFloat(signal_e, "threshold", signal_name, where_str)
         direction = _parseDirectionChild(signal_e, signal_name, where_str)
         return HeavisideSignal(signal_name, threshold, applies_to_dead, direction; id=id)
@@ -226,7 +204,7 @@ function _parseDirectionChild(parent_e::XMLElement, signal_name::AbstractString,
     child = find_element(parent_e, "type")
     isnothing(child) && return "increasing"
     raw = strip(content(child))
-    canonical = _match(raw, _DIRECTIONS)
+    canonical = canonicalDirection(raw)
     isnothing(canonical) && throw(ArgumentError("Signal '$signal_name' in $where_str has invalid <type>$raw</type> (expected 'increasing' or 'decreasing')"))
     return canonical
 end

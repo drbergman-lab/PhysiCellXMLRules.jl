@@ -112,7 +112,8 @@ end
 function exportAggregatorToCSV(io::IO, cell_type::AbstractString, behavior_name::AbstractString, max_response::AbstractString, signals_element::XMLElement, response::Symbol, indent::Int)
     for signal in get_elements_by_tagname(signals_element, "signal")
 
-        signal_type = something(attribute(signal, "type"), "partial_hill") |> lowercase
+        signal_type = something(attribute(signal, "type"), "partial_hill")
+        signal_type = something(canonicalSignalType(signal_type), lowercase(signal_type))
 
         #! a composite signal is one entry in this aggregator, not the end of it:
         #! recurse into it and carry on with its siblings
@@ -127,7 +128,7 @@ function exportAggregatorToCSV(io::IO, cell_type::AbstractString, behavior_name:
         signal_name = attribute(signal, "name")
 
         #! if here, then it is an elementary signal
-        if !(signal_type in ["partial_hill", "hill", "identity", "linear", "heaviside"])
+        if !(signal_type in _ELEMENTARY_TYPES)
             throw(UnsupportedSignalTypeError(cell_type, behavior_name, signal_name, signal_type))
         end
 
