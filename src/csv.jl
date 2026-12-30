@@ -37,8 +37,7 @@ _CSVBranch() = _CSVBranch(AbstractSignal[], nothing)
     readCSVRules(path_to_csv::AbstractString) -> BehaviorRules.Rules
 
 Read a PhysiCell CSV rules file into the rule types of BehaviorRules.jl. Lines
-that start with `//` are comments. The rules use PhysiCell's policy for dead
-cells, `zero_response`.
+that start with `//` are comments.
 """
 function readCSVRules(path_to_csv::AbstractString)
     @assert splitext(path_to_csv)[2] == ".csv" "The path to the CSV file must end with .csv. Got $(path_to_csv)"
@@ -82,7 +81,7 @@ function _rulesFromRows(df::DataFrame)
         end
         BehaviorRuleset(cell_type, rules)
     end
-    return Rules(rulesets; dead_cells=_DEAD_CELLS)
+    return Rules(rulesets)
 end
 
 function _signalFromRow(row)
@@ -146,8 +145,7 @@ end
 
 Write the rules of the CSV file at `path_to_csv` to the XML file at
 `path_to_xml`. `rules` given in place of a CSV file is a `BehaviorRules.Rules`
-or a vector of `BehaviorRuleset`, which is written with PhysiCell's policy for
-dead cells.
+or a vector of `BehaviorRuleset`.
 
 If `force` is `true`, an existing file at `path_to_xml` is overwritten.
 Note: this is not the inverse of [`exportCSVRules`](@ref) as `writeXMLRules` discards comments in the original CSV and `exportCSVRules` adds comments to the exported CSV file.
@@ -156,7 +154,7 @@ writeXMLRules(path_to_xml::AbstractString, path_to_csv::AbstractString; force::B
     writeXMLRules(path_to_xml, readCSVRules(path_to_csv); force=force)
 
 writeXMLRules(path_to_xml::AbstractString, rulesets::AbstractVector{BehaviorRuleset}; force::Bool=false) =
-    writeXMLRules(path_to_xml, Rules(rulesets; dead_cells=_DEAD_CELLS); force=force)
+    writeXMLRules(path_to_xml, Rules(rulesets); force=force)
 
 function writeXMLRules(path_to_xml::AbstractString, rules::Rules; force::Bool=false)
     @assert splitext(path_to_xml)[2] == ".xml" "The path to the XML file must end with .xml. Got $(path_to_xml)"
@@ -230,17 +228,17 @@ behavior type, for the mediator of the rule itself.
 =#
 function _exportMediator(io::IO, cell_type, behavior, mediator::Mediator, indent::Int, max_response; type=nothing)
     if isnothing(type)
-        println(io, "// $("  " ^ indent)└─mediate using a $(kind(mediator)) mediator")
+        println(io, "// $("  " ^ indent)└─mediate using a $(mediatorType(mediator)) mediator")
         indent += 1
     else
         base = isnothing(mediator.base_value) ? "" : " with base value $(mediator.base_value)"
-        println(io, "// $("  " ^ (indent - 1))└─$(type)$(base) using a $(kind(mediator)) mediator")
+        println(io, "// $("  " ^ (indent - 1))└─$(type)$(base) using a $(mediatorType(mediator)) mediator")
     end
     for (branch, direction, response) in ((mediator.decreasing, "decreasing", :decreases), (mediator.increasing, "increasing", :increases))
         isempty(branch.aggregator.inputs) && continue
         branch_max = something(branch.max_response, max_response, Some(nothing))
         to = isnothing(branch_max) ? "" : " to $(branch_max)"
-        println(io, "// $("  " ^ indent)└─$(direction)$(to) using a $(kind(branch.aggregator)) aggregator")
+        println(io, "// $("  " ^ indent)└─$(direction)$(to) using a $(aggregatorType(branch.aggregator)) aggregator")
         if isnothing(branch_max)
             @info """
             The XML-based rules can omit a top-level max response, using the base parameter value as the max response instead. However, the CSV export format requires a max_response for each row, so this row will be exported with an empty max_response value.

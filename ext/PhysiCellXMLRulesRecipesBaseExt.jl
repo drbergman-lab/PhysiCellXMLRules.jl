@@ -75,8 +75,8 @@ end
 
 _yguide(b::BehaviorRule) = ruleType(b) == :setter ? b.behavior : "d($(b.behavior))/dt"
 
-_signalLabel(b::BehaviorRule) = string(kind(b.mediator), " / ",
-                                   isempty(b.mediator.increasing.aggregator.inputs) ? "" : kind(b.mediator.increasing.aggregator))
+_signalLabel(b::BehaviorRule) = string(mediatorType(b.mediator), " / ",
+                                   isempty(b.mediator.increasing.aggregator.inputs) ? "" : aggregatorType(b.mediator.increasing.aggregator))
 
 function _titleFor(b::BehaviorRule; varies=nothing)
     base = "$(b.behavior) [$(ruleType(b))]"

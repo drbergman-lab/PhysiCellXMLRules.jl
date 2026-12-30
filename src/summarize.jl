@@ -48,10 +48,10 @@ end
 
 function _summarizeSignal(io::IO, m::Mediator, depth::Int)
     suffix = isnothing(m.base_value) ? "" : "  [base_value=$(m.base_value)]"
-    println(io, "  "^depth, "mediator: ", kind(m), suffix)
+    println(io, "  "^depth, "mediator: ", mediatorType(m), suffix)
     for (branch, label) in ((m.increasing, "increasing_signals"), (m.decreasing, "decreasing_signals"))
         isempty(branch.aggregator.inputs) && continue
-        extras = ["aggregator=$(kind(branch.aggregator))"]
+        extras = ["aggregator=$(aggregatorType(branch.aggregator))"]
         isnothing(branch.max_response) || push!(extras, "max_response=$(branch.max_response)")
         println(io, "  "^(depth + 1), label, "  [", join(extras, ", "), "]")
         for input in branch.aggregator.inputs
@@ -61,7 +61,7 @@ function _summarizeSignal(io::IO, m::Mediator, depth::Int)
 end
 
 function _summarizeSignal(io::IO, a::Aggregator, depth::Int)
-    println(io, "  "^depth, "nested aggregator  [aggregator=", kind(a), "]")
+    println(io, "  "^depth, "nested aggregator  [aggregator=", aggregatorType(a), "]")
     for input in a.inputs
         _summarizeSignal(io, input, depth + 1)
     end

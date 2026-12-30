@@ -72,5 +72,5 @@ end
 @testset "everything BehaviorRules exports is exported here" begin
     @test all(name -> name === :BehaviorRules || Base.isexported(PhysiCellXMLRules, name), names(PhysiCellXMLRules.BehaviorRules))
     @test Linear("x", 0.0, 1.0; increasing=false) isa AbstractSignal
-    @test kind(Aggregator([Linear("x", 0.0, 1.0)]; kind="Geometric Mean")) == :geometric_mean
+    @test aggregatorType(Aggregator([Linear("x", 0.0, 1.0)]; kind="Geometric Mean")) == :geometric_mean
 end

@@ -72,8 +72,8 @@ rulesets = parseRulesXML("config/cell_rules.xml")
 # Inspect a specific behavior.
 ruleset = rulesets[1]
 rule = ruleset.rules[1]
-kind(rule.mediator)                        # e.g. :decreasing_dominant
-kind(rule.mediator.increasing.aggregator)  # e.g. :multivariate_hill
+mediatorType(rule.mediator)                          # e.g. :decreasing_dominant
+aggregatorType(rule.mediator.increasing.aggregator)  # e.g. :multivariate_hill
 rule.mediator.increasing.max_response
 
 # Or print a tree view of the whole file.
@@ -87,8 +87,7 @@ with no `<behavior_saturation>`).
 
 The types are those of
 [BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl), listed
-under [Rule types](../lib/rules.md). A file that does not say how its rules
-apply to dead cells is read with PhysiCell's policy, `zero_response`.
+under [Rule types](../lib/rules.md).
 
 ## Saving an edited rules tree back to XML
 

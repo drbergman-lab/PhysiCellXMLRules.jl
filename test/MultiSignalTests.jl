@@ -11,7 +11,7 @@ const _MULTI_FIXTURE = joinpath(@__DIR__, "assets", "multi_signal_rules.xml")
     # First ruleset: two signals on the increasing branch.
     b1 = by["oxygen_and_low_pressure"].rules[1]
     @test rawSignalNames(b1) == ["oxygen", "pressure"]
-    @test kind(b1.mediator.increasing.aggregator) == :product
+    @test aggregatorType(b1.mediator.increasing.aggregator) == :product
 
     # Second ruleset: one signal per branch.
     b2 = by["oxygen_up_damage_down"].rules[1]

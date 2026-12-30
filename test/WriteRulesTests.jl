@@ -79,7 +79,6 @@ writeXMLRules("./test_super_advanced.xml", [BehaviorRuleset(cell_type, [Behavior
 
 #! the rules of a CSV are those of the XML written from it
 @test readCSVRules("./cell_rules_advanced.csv") == parseRulesXML("./test_advanced.xml")
-@test readCSVRules("./cell_rules.csv").dead_cells == :zero_response
 
 #! rows for one behavior must agree on the max response of a side
 open("cell_rules_two_max_responses.csv", "w") do f

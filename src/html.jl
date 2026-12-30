@@ -87,7 +87,7 @@ function _ruleToJSON(rule::BehaviorRule)
         "behavior_base"       => rule.behavior_base,
         "behavior_saturation" => rule.behavior_saturation,
         "mediator"            => Dict{String,Any}(
-            "name"       => string(kind(m)),
+            "name"       => string(mediatorType(m)),
             "base_value" => m.base_value,
         ),
         "increasing" => _branchToJSON(m.increasing),
@@ -109,15 +109,15 @@ function _branchToJSON(branch::Branch)
         _signalToJSON(input, id)
     end
     return Dict{String,Any}(
-        "aggregator"   => string(kind(branch.aggregator)),
+        "aggregator"   => string(aggregatorType(branch.aggregator)),
         "max_response" => branch.max_response,
         "signals"      => signals,
     )
 end
 
 #! what the explorer cannot evaluate is marked composite, and it shows a banner for the behavior
-_signalToJSON(s::Aggregator, id) = Dict{String,Any}("kind" => "composite", "composite" => "aggregator", "aggregator" => string(kind(s)), "max_response" => nothing, "id" => id)
-_signalToJSON(s::Mediator, id) = Dict{String,Any}("kind" => "composite", "composite" => "mediator", "mediator" => string(kind(s)), "id" => id)
+_signalToJSON(s::Aggregator, id) = Dict{String,Any}("kind" => "composite", "composite" => "aggregator", "aggregator" => string(aggregatorType(s)), "max_response" => nothing, "id" => id)
+_signalToJSON(s::Mediator, id) = Dict{String,Any}("kind" => "composite", "composite" => "mediator", "mediator" => string(mediatorType(s)), "id" => id)
 function _signalToJSON(s::AbstractSignal, id)
     e = _elementary(s)
     isnothing(e) && return Dict{String,Any}("kind" => "composite", "composite" => lowercase(string(nameof(typeof(s)))), "id" => id)

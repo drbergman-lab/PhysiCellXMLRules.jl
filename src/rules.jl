@@ -1,19 +1,15 @@
 export parseRulesXML, validateRulesXML, evaluateBehavior
 
 #=
-PhysiCell's conventions on top of BehaviorRules: a file with no `dead_cells`
-attribute uses `zero_response`, and a rule is one of the transformers of one
-named signal, which is what a CSV row and the explorer can show.
+PhysiCell's conventions on top of BehaviorRules: a signal is one transformer of
+one named signal, which is what a CSV row and the explorer can show.
 =#
-
-const _DEAD_CELLS = :zero_response
 
 """
     parseRulesXML(path_to_xml::AbstractString) -> BehaviorRules.Rules
 
 Read a PhysiCell rules XML file into the rule types of BehaviorRules.jl. This
-is `BehaviorRules.readRules` with PhysiCell's policy for dead cells,
-`zero_response`, for a file that does not name one.
+is `BehaviorRules.readRules`.
 
 Every error in the file is thrown as one `ArgumentError`. An element that is
 not part of the format and a behavior with no signals are logged as warnings.
@@ -25,7 +21,7 @@ case, spaces, underscores, or hyphens, and the signal types `"step"` and
 """
 function parseRulesXML(path_to_xml::AbstractString)
     @assert isfile(path_to_xml) "Rules XML file not found: $(path_to_xml)"
-    return readRules(path_to_xml; default_dead_cells=_DEAD_CELLS)
+    return readRules(path_to_xml)
 end
 
 """
@@ -43,7 +39,7 @@ isvalid(report) || error("Rules XML has problems:\\n\$report")
 ```
 """
 validateRulesXML(path_to_xml::AbstractString; profile::RuleProfile=PHYSICELL_PROFILE) =
-    validateRulesFile(path_to_xml; profile=profile, default_dead_cells=_DEAD_CELLS)
+    validateRulesFile(path_to_xml; profile=profile)
 
 #=
 A transformer of one raw signal, in the terms of a PhysiCell rule: the type,
@@ -113,7 +109,7 @@ function evaluateBehavior(rule::BehaviorRule, signals::AbstractDict{<:AbstractSt
     bm = something(b_min, mediator.decreasing.max_response, _DEFAULT_B_MIN)
     b0 = something(b_base, mediator.base_value, _DEFAULT_B_BASE)
     bM = something(b_max, mediator.increasing.max_response, _DEFAULT_B_MAX)
-    return float(mediateResponse(Val(kind(mediator)), D, U, bm, b0, bM))
+    return float(mediateResponse(Val(mediatorType(mediator)), D, U, bm, b0, bM))
 end
 
 #=
