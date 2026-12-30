@@ -240,7 +240,7 @@
               optional &lt;mediator&gt;, &lt;base_value&gt;,
               &lt;decreasing_signals&gt;, &lt;increasing_signals&gt;.
 
-        All elementary signals also require &lt;applies_to_dead&gt;.
+        All elementary signals also take &lt;applies_to_dead&gt;; omitted means false.
 
         XSD 1.0 cannot express the type-discriminated content rule —
         any of the listed child elements is permitted here; the
@@ -255,7 +255,7 @@
     </xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <!-- Elementary signal children -->
-      <xs:element name="applies_to_dead" type="Bool01Value"/>
+      <xs:element name="applies_to_dead" type="Bool01Value" minOccurs="0"/>
       <xs:element name="half_max"        type="DecimalValue"/>
       <xs:element name="hill_power"      type="DecimalValue"/>
       <xs:element name="reference"       type="Reference"/>

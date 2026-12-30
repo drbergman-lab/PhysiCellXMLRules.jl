@@ -87,7 +87,7 @@ function validateRulesXML(path_to_xml::AbstractString)
                 end
 
                 behavior = try
-                    _parseBehavior(behavior_e, cell_type)
+                    _parseBehavior(behavior_e, cell_type; warn=false)
                 catch err
                     msg = err isa Exception ? sprint(showerror, err) : string(err)
                     push!(issues, ValidationIssue(:error, where_str, msg))

@@ -20,8 +20,13 @@ Parse a PhysiCell rules XML file into the [`BehaviorRuleset`](@ref) /
 [`Behavior`](@ref) / [`MediatorSignal`](@ref) / [`AggregatorSignal`](@ref) /
 elementary-signal hierarchy.
 
-The parser is strict: any non-conforming element raises an error. To collect
-errors into a report instead, use [`validateRulesXML`](@ref).
+The parser is strict: an unknown name, an unparseable value, or a missing
+required parameter raises an error. To collect errors into a report instead,
+use [`validateRulesXML`](@ref).
+
+An omitted `<applies_to_dead>` means the signal does not apply to dead cells. A
+behavior with no signals is parsed with a warning; it responds to nothing and
+holds its base value.
 
 Signal type names, mediator names, and aggregator names are matched
 case-insensitively and treat space/underscore/hyphen as equivalent, so
@@ -58,7 +63,7 @@ function _parseRuleset(ruleset_e::XMLElement)
     return BehaviorRuleset(cell_type, behaviors)
 end
 
-function _parseBehavior(behavior_e::XMLElement, cell_type::AbstractString)
+function _parseBehavior(behavior_e::XMLElement, cell_type::AbstractString; warn::Bool=true)
     behavior_name = attribute(behavior_e, "name")
     isnothing(behavior_name) && throw(ArgumentError("<behavior> in cell_type '$cell_type' is missing the required `name` attribute"))
     where_str = "behavior '$behavior_name' (cell_type '$cell_type')"
@@ -71,6 +76,9 @@ function _parseBehavior(behavior_e::XMLElement, cell_type::AbstractString)
     behavior_saturation = _parseFloatChild(behavior_e, "behavior_saturation")
 
     mediator = _parseMediatorBody(behavior_e, where_str)
+    if warn && isempty(mediator.decreasing_signal) && isempty(mediator.increasing_signal)
+        @warn "$where_str has no signals in either <decreasing_signals> or <increasing_signals>; it holds its base value"
+    end
     return Behavior(behavior_name, mediator, canonical_type;
                     behavior_base=behavior_base,
                     behavior_saturation=behavior_saturation)
@@ -85,10 +93,6 @@ function _parseMediatorBody(parent_e::XMLElement, where_str::AbstractString)
 
     dec_e = find_element(parent_e, "decreasing_signals")
     inc_e = find_element(parent_e, "increasing_signals")
-    if isnothing(dec_e) && isnothing(inc_e)
-        throw(ArgumentError("$where_str must have at least one of <decreasing_signals> or <increasing_signals>"))
-    end
-
     dec_agg, dec_max = isnothing(dec_e) ? (AggregatorSignal(AbstractSignal[]), nothing) : _parseAggregatorBody(dec_e, "decreasing_signals in $where_str")
     inc_agg, inc_max = isnothing(inc_e) ? (AggregatorSignal(AbstractSignal[]), nothing) : _parseAggregatorBody(inc_e, "increasing_signals in $where_str")
 
@@ -135,8 +139,8 @@ function _parseSignal(signal_e::XMLElement, where_str::AbstractString)
     signal_name = attribute(signal_e, "name")
     isnothing(signal_name) && throw(ArgumentError("Elementary <signal type='$raw_type'> in $where_str is missing the required `name` attribute"))
 
-    applies_to_dead = _parseBoolChild(signal_e, "applies_to_dead")
-    isnothing(applies_to_dead) && throw(ArgumentError("Elementary signal '$signal_name' in $where_str is missing <applies_to_dead>"))
+    #! an absent or empty <applies_to_dead> means the signal does not apply to dead cells
+    applies_to_dead = something(_parseBoolChild(signal_e, "applies_to_dead"), false)
 
     if canonical_type == "partial_hill" || canonical_type == "hill"
         half_max = _parseRequiredFloat(signal_e, "half_max", signal_name, where_str)

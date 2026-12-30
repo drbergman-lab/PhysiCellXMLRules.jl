@@ -33,7 +33,21 @@ _ruleSpecXML(signal) = """
                 write(path, _ruleSpecXML(signalXML(type, filter(!=(omitted), required))))
                 @test_throws ArgumentError parseRulesXML(path)
             end
+            #! an omitted <applies_to_dead> means false
+            write(path, _ruleSpecXML(signalXML(type, required)))
+            @test !only(parseRulesXML(path)[1].behaviors[1].signal.increasing_signal.signals).applies_to_dead
         end
+    end
+end
+
+@testset "a behavior with no signals" begin
+    mktempdir() do dir
+        path = joinpath(dir, "rules.xml")
+        write(path, """<behavior_rulesets><behavior_ruleset name="c"><behavior name="b"><base_value>2.0</base_value></behavior></behavior_ruleset></behavior_rulesets>""")
+        behavior = only((@test_logs (:warn, r"has no signals") parseRulesXML(path))[1].behaviors)
+        @test behavior.signal.base == 2.0
+        report = @test_logs validateRulesXML(path)
+        @test isvalid(report) && any(i -> occursin("no signals", i.message), report.issues)
     end
 end
 

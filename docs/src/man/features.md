@@ -61,7 +61,7 @@ single number, which is then passed to its enclosing aggregator. Each
 | `heaviside`    | 0/1 depending on whether the signal is above/below a threshold                                                             | `threshold` (T)                             | H(s−T) or H(T−s) (depending on `<type>`)                              |
 | `identity`     | identity function                                                                                                          | (none)                                      | s                                                                     |
 
-Every elementary signal additionally requires `<applies_to_dead>0|1</applies_to_dead>`.
+Every elementary signal additionally takes `<applies_to_dead>0|1</applies_to_dead>`. If it is omitted, the signal does not apply to dead cells.
 
 `linear` and `heaviside` accept a child `<type>increasing|decreasing</type>`
 element that controls the direction of the transformer. The default is
