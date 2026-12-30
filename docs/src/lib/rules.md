@@ -11,5 +11,5 @@ build, read, and evaluate rules.
 
 ```@autodocs
 Modules = [BehaviorRules]
-Pages = ["tree.jl", "evaluate.jl", "bind.jl", "dead_cells.jl", "profiles.jl", "xml.jl"]
+Pages = ["signals.jl", "rules.jl", "evaluate.jl", "bind.jl", "dead_cells.jl", "profiles.jl", "xml.jl"]
 ```
