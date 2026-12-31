@@ -30,11 +30,11 @@ grammar](https://github.com/drbergman/PhysiCell/). The package lets you:
   ([Validate](lib/validate.md)), and response formulas
   ([Response formulas](lib/formulas.md))
 - [`exportInteractiveHTML`](@ref) — write a single self-contained HTML
-  file for exploring the rules in the browser (1D dose-response and 2D
+  file for exploring the rules in the browser (lines and
   heatmaps, live parameter editing, save back to XML)
 - A Plots.jl recipe (loaded automatically when `RecipesBase` /
-  `Plots` is present): `plot(behavior; vary="oxygen")` for 1D
-  dose-response or `plot(behavior; vary=("oxygen","pressure"))` for 2D
+  `Plots` is present): `plot(behavior; vary="oxygen")` for a line
+  or `plot(behavior; vary=("oxygen","pressure"))` for a heatmap
 
 See the [Guide](@ref Guide) for installation and a quick tour, the
 [Features](@ref Features) page for the full list of supported transformers /

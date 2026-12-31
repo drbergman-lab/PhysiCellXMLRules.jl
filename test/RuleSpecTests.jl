@@ -7,7 +7,7 @@ import BehaviorRules
                  :validateHillParameters, :validateLinearParameters, :validateHeavisideParameters, :validateResponseLimits,
                  :validateBehaviorEndpoints, :throwOnError, :partialHillResponse, :saturatingResponse, :hillResponse,
                  :linearResponse, :heavisideResponse, :referenceDifference, :aggregateResponse, :mediateResponse,
-                 :UnsupportedRuleError, :readCSVRules, :UnsupportedSignalTypeError, :evaluateBehavior, :exportInteractiveHTML)
+                 :UnsupportedRuleError, :readRules, :writeRules, :UnsupportedSignalTypeError, :evaluateBehavior, :exportInteractiveHTML)
         @test Base.isexported(PhysiCellXMLRules, name)
         @test getfield(PhysiCellXMLRules, name) === getfield(BehaviorRules, name)
     end

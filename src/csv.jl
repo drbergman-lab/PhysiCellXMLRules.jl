@@ -1,8 +1,5 @@
-#=
-BehaviorRules has to be loaded with CSV for its `readCSVRules`: the reading is
-an extension of it.
-=#
-using CSV: CSV
+#! BehaviorRules reads and writes CSV files only when CSV is loaded
+using CSV
 
 export writeXMLRules, exportCSVRules
 
@@ -17,8 +14,11 @@ or a vector of `BehaviorRuleset`.
 If `force` is `true`, an existing file at `path_to_xml` is overwritten.
 Note: this is not the inverse of [`exportCSVRules`](@ref) as `writeXMLRules` discards comments in the original CSV and `exportCSVRules` adds comments to the exported CSV file.
 """
-writeXMLRules(path_to_xml::AbstractString, path_to_csv::AbstractString; force::Bool=false) =
-    writeXMLRules(path_to_xml, readCSVRules(path_to_csv); force=force)
+function writeXMLRules(path_to_xml::AbstractString, path_to_csv::AbstractString; force::Bool=false)
+    @assert splitext(path_to_csv)[2] == ".csv" "The path to the CSV file must end with .csv. Got $(path_to_csv)"
+    @assert isfile(path_to_csv) "The path to the CSV file must be a file. $(path_to_csv) is not a file."
+    return writeXMLRules(path_to_xml, readRules(path_to_csv); force=force)
+end
 
 writeXMLRules(path_to_xml::AbstractString, rulesets::AbstractVector{BehaviorRuleset}; force::Bool=false) =
     writeXMLRules(path_to_xml, Rules(rulesets); force=force)
@@ -52,7 +52,7 @@ end
 
 function exportCSVRules(path_to_csv::AbstractString, rules::Rules; force::Bool=false)
     _checkCSVPath(path_to_csv, force)
-    writeCSVRules(path_to_csv, rules; force=true)
+    writeRules(path_to_csv, rules; force=true)
     return
 end
 

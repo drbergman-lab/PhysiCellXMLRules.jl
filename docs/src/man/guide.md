@@ -32,12 +32,12 @@ exposes these workflows on top of that standard:
 | [`writeXMLRules`](@ref)                   | CSV → XML, or rules built in Julia → XML.                                   |
 | [`exportCSVRules`](@ref)                  | Export a (possibly hierarchical) XML rules file to an annotated CSV.        |
 | [`parseRulesXML`](@ref)                   | Read an XML rules file into a `Rules`, one `BehaviorRuleset` per cell type. |
-| [`readCSVRules`](@ref)                    | Read a CSV rules file into the same types.                                  |
+| [`readRules`](@ref)                       | Read a rules file, XML or CSV, into the same types.                         |
 | [`validateRulesXML`](@ref)                | Validate an XML rules file and return a [`ValidationReport`](@ref).         |
 | [`summarizeRulesXML`](@ref)               | Print a human-readable, indented summary of every behavior in a rules XML.  |
 | [`evaluateBehavior`](@ref)                | Compute the rule's output at given raw signal values.                       |
 | [`exportInteractiveHTML`](@ref)           | Write a single self-contained HTML for browsing the rules in a browser.     |
-| Plots recipe                              | `plot(behavior; vary=…)` for 1D/2D dose-response (loaded with `Plots`).     |
+| Plots recipe                              | `plot(behavior; vary=…)` for a line or a heatmap (loaded with `Plots`).     |
 
 The full list of XML elements, attributes, and acceptable values is on the
 [Features](@ref Features) page; worked rulesets are on the
@@ -147,7 +147,7 @@ mediateResponse(Val(:decreasing_dominant), 0.0, U, 0.0, 1.0, 5.0)
 [`evaluateBehavior`](@ref) uses the same formulas: see
 [Response formulas](../lib/formulas.md).
 
-## Dose-response plots (Plots.jl recipe)
+## Plots of a rule (Plots.jl recipe)
 
 Load `Plots` and a `BehaviorRule` becomes plottable directly:
 
@@ -156,8 +156,8 @@ using Plots, PhysiCellXMLRules
 rulesets = parseRulesXML("config/cell_rules.xml")
 b = rulesets[1].rules[1]
 
-plot(b; vary="time")                       # 1D dose-response line
-plot(b; vary=("oxygen", "pressure"))       # 2D heatmap
+plot(b; vary="time")                       # a line
+plot(b; vary=("oxygen", "pressure"))       # a heatmap
 plot(b; vary="time",
        signal_ranges=Dict("time" => (0, 60)),
        fixed=Dict("damage" => 0.2))

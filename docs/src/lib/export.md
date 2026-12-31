@@ -14,6 +14,5 @@ setters, and are not nested.
 exportCSVRules
 ```
 
-`exportCSVRules` writes the file with [`writeCSVRules`](@ref), which is
-defined in [BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl)
-and exported from this package as well.
+It writes the file with [`writeRules`](@ref), which throws an
+[`UnsupportedSignalTypeError`](@ref) for a signal that a row cannot hold.

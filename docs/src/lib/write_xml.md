@@ -14,14 +14,4 @@ the XML can:
 writeXMLRules
 ```
 
-## CSV files
-
-These are defined in
-[BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl) and
-exported from this package as well, which loads the CSV package that
-[`readCSVRules`](@ref) needs.
-
-```@autodocs
-Modules = [BehaviorRules]
-Pages = ["csv.jl"]
-```
+To read a CSV file without writing it as XML, use [`readRules`](@ref).

@@ -78,13 +78,17 @@ mediator = Mediator(; decreasing=Branch([decreasing_signal_1, decreasing_signal_
 writeXMLRules("./test_super_advanced.xml", [BehaviorRuleset(cell_type, [BehaviorRule(behavior_name, mediator)])])
 
 #! the rules of a CSV are those of the XML written from it
-@test readCSVRules("./cell_rules_advanced.csv") == parseRulesXML("./test_advanced.xml")
+@test readRules("./cell_rules_advanced.csv") == parseRulesXML("./test_advanced.xml")
 
 #! rows for one behavior must agree on the max response of a side
 open("cell_rules_two_max_responses.csv", "w") do f
     write(f, "c,x,increases,b,1.0,0.5,4.0,0\nc,y,increases,b,2.0,0.5,4.0,0\n")
 end
-@test_throws AssertionError readCSVRules("./cell_rules_two_max_responses.csv")
+@test_throws AssertionError writeXMLRules("./test_two_max_responses.xml", "./cell_rules_two_max_responses.csv")
+
+#! the paths are checked before the file is read
+@test_throws AssertionError writeXMLRules("./test_no_csv.xml", "./no_such_file.csv")
+@test_throws AssertionError writeXMLRules("./test_no_csv.xml", "./test_advanced.xml")
 
 #! Test write on pseudo-exported csv
 csv_text = """
