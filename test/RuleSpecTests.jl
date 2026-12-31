@@ -1,44 +1,16 @@
 using PhysiCellXMLRules, Test
+import BehaviorRules
 
-@testset "canonical names" begin
-    for name in ("heaviside", "Heaviside", "step", "Step", "switch", "Switch", "SWITCH")
-        @test canonicalSignalType(name) == "heaviside"
+@testset "names from BehaviorRules are exported" begin
+    for name in (:canonicalSignalType, :canonicalAggregator, :canonicalMediator, :canonicalBehaviorType, :canonicalDirection,
+                 :canonicalResponse, :signalTypeNames, :elementNames, :ValidationIssue, :validateElements,
+                 :validateHillParameters, :validateLinearParameters, :validateHeavisideParameters, :validateResponseLimits,
+                 :validateBehaviorEndpoints, :throwOnError, :partialHillResponse, :saturatingResponse, :hillResponse,
+                 :linearResponse, :heavisideResponse, :referenceDifference, :aggregateResponse, :mediateResponse,
+                 :UnsupportedRuleError)
+        @test Base.isexported(PhysiCellXMLRules, name)
+        @test getfield(PhysiCellXMLRules, name) === getfield(BehaviorRules, name)
     end
-    for name in ("partial_hill", "partialhill", "partial hill", "PartialHill", "Partial-Hill")
-        @test canonicalSignalType(name) == "partial_hill"
-    end
-    for name in ("hill", "linear", "identity", "mediator", "aggregator")
-        @test canonicalSignalType(uppercasefirst(name)) == name
-    end
-    for name in ("", "stepp", "heavy", "sum")
-        @test isnothing(canonicalSignalType(name))
-    end
-
-    @test canonicalAggregator("Geometric Mean") == "geometric_mean"
-    @test isnothing(canonicalAggregator("average"))
-    @test canonicalMediator("Increasing Dominant") == "increasing_dominant"
-    @test isnothing(canonicalMediator("dominant"))
-    @test canonicalBehaviorType("Accumulator") == "accumulator"
-    @test isnothing(canonicalBehaviorType("accumulate"))
-    @test canonicalDirection(" Decreasing ") == "decreasing"
-    @test isnothing(canonicalDirection("decreases"))
-    @test canonicalResponse(" Increases ") == "increases"
-    @test canonicalResponse("DECREASES") == "decreases"
-    for name in ("", "decrease", "increasing", "increases (hill)")
-        @test isnothing(canonicalResponse(name))
-    end
-
-    @test signalTypeNames("Step") == ("heaviside", "step", "switch")
-    @test signalTypeNames("hill") == ("hill",)
-    @test_throws ArgumentError signalTypeNames("bogus")
-end
-
-@testset "elementNames" begin
-    @test elementNames("step") == elementNames("heaviside")
-    @test elementNames("PartialHill") == elementNames("hill")
-    @test elementNames("decreasing_signals") == elementNames("aggregator")
-    @test "behavior_saturation" in elementNames("behavior").optional
-    @test_throws ArgumentError elementNames("bogus")
 end
 
 _ruleSpecXML(signal) = """
@@ -55,13 +27,29 @@ _ruleSpecXML(signal) = """
         path = joinpath(dir, "rules.xml")
         for type in ("partial_hill", "hill", "linear", "heaviside", "identity")
             required, optional = elementNames(type)
-            write(path, _ruleSpecXML(signalXML(type, (required..., optional...))))
+            #! the optional <signal> is the other way to give the input, in place of the name
+            write(path, _ruleSpecXML(signalXML(type, (required..., filter(!=("signal"), optional)...))))
             @test isempty(validateRulesXML(path))
             for omitted in required
                 write(path, _ruleSpecXML(signalXML(type, filter(!=(omitted), required))))
                 @test_throws ArgumentError parseRulesXML(path)
             end
+            #! an omitted <applies_to_dead> means false
+            write(path, _ruleSpecXML(signalXML(type, required)))
+            signal = only(parseRulesXML(path)[1].rules[1].mediator.increasing.aggregator.inputs)
+            @test !(signal isa RawSignal ? signal : signal.input).applies_to_dead
         end
+    end
+end
+
+@testset "a behavior with no signals" begin
+    mktempdir() do dir
+        path = joinpath(dir, "rules.xml")
+        write(path, """<behavior_rulesets><behavior_ruleset name="c"><behavior name="b"><base_value>2.0</base_value></behavior></behavior_ruleset></behavior_rulesets>""")
+        behavior = only((@test_logs (:warn, r"no signals") parseRulesXML(path))[1].rules)
+        @test behavior.mediator.base_value == 2.0
+        report = @test_logs validateRulesXML(path)
+        @test isvalid(report) && any(i -> occursin("no signals", i.message), report.issues)
     end
 end
 
@@ -71,13 +59,19 @@ end
         for type in ("step", "Switch")
             write(path_to_xml, _ruleSpecXML("""<signal name="x" type="$type"><threshold>1.0</threshold><applies_to_dead>0</applies_to_dead></signal>"""))
             @test isvalid(validateRulesXML(path_to_xml))
-            signal = only(parseRulesXML(path_to_xml)[1].behaviors[1].signal.increasing_signal.signals)
-            @test signal isa PhysiCellXMLRules.HeavisideSignal
-            exportCSVRules(path_to_csv, path_to_xml; force=true)
+            signal = only(parseRulesXML(path_to_xml)[1].rules[1].mediator.increasing.aggregator.inputs)
+            @test signal isa Heaviside
+            xmlToCSV(path_to_csv, path_to_xml; force=true)
             @test "c,x,increases (heaviside),b,1.0,1.0,,0" in readlines(path_to_csv)
         end
         write(path_to_csv, "c,x,increases (step),b,1.0,1.0,,0\n")
-        writeXMLRules(path_to_xml, path_to_csv; force=true)
+        csvToXML(path_to_xml, path_to_csv; force=true)
         @test occursin("type=\"heaviside\"", read(path_to_xml, String))
     end
+end
+
+@testset "everything BehaviorRules exports is exported here" begin
+    @test all(name -> name === :BehaviorRules || Base.isexported(PhysiCellXMLRules, name), names(PhysiCellXMLRules.BehaviorRules))
+    @test Linear("x", 0.0, 1.0; increasing=false) isa AbstractSignal
+    @test aggregatorType(Aggregator([Linear("x", 0.0, 1.0)]; kind="Geometric Mean")) == :geometric_mean
 end

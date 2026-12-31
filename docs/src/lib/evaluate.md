@@ -4,18 +4,21 @@ CollapsedDocStrings = true
 
 # Evaluate
 
-Evaluate a parsed rule at user-supplied raw signal values. The entry
-point is [`evaluateBehavior`](@ref); the layer evaluators
-(`evaluateMediator`, `evaluateAggregator`, `evaluateSignal`) and the UI
-helpers (`elementarySignals`, `rawSignalNames`, `suggestSignalRange`)
-are accessible via the `PhysiCellXMLRules.` prefix for white-box use
-but are not part of the exported public API.
+Evaluate a rule at raw signal values you choose. [`evaluateBehavior`](@ref)
+is for exploring a rule: it fills in placeholder limits where the rule leaves
+them to the simulator, and lets you replace them per call. It applies the
+formulas of [BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl), and [`evaluateRule`](@ref) and
+[`evaluateSignal`](@ref) from that package evaluate a rule as a simulator
+does.
 
-Custom mediators and aggregators (delegated to PhysiCell's `custom.cpp`)
-and hierarchical sub-signals (slated for v2) raise
-[`UnsupportedRuleError`](@ref) when encountered.
+A `custom` mediator or aggregator uses the function it was given and throws an
+[`UnsupportedRuleError`](@ref) if it has none, as when it is read from a file.
+
+These functions are defined in
+[BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl) and
+exported from this package as well.
 
 ```@autodocs
-Modules = [PhysiCellXMLRules]
+Modules = [BehaviorRules]
 Pages = ["evaluate.jl"]
 ```

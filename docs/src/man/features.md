@@ -3,7 +3,7 @@
 This page enumerates every element of the rules XML standard that the
 package understands. The machine-readable counterpart (suitable for
 editors and `xmllint`) is documented on the [XSD schema](@ref Schema)
-page; the shipped file is `schemas/cell_rules.xsd`. Whenever a name is matched (e.g. an aggregator or
+page. Whenever a name is matched (e.g. an aggregator or
 mediator name), matching is **case-insensitive and treats spaces,
 underscores, and hyphens as equivalent** — so `partial_hill`, `partial
 hill`, `Partial-Hill`, and `PartialHill` all parse identically. The
@@ -61,7 +61,7 @@ single number, which is then passed to its enclosing aggregator. Each
 | `heaviside`    | 0/1 depending on whether the signal is above/below a threshold                                                             | `threshold` (T)                             | H(s−T) or H(T−s) (depending on `<type>`)                              |
 | `identity`     | identity function                                                                                                          | (none)                                      | s                                                                     |
 
-Every elementary signal additionally requires `<applies_to_dead>0|1</applies_to_dead>`.
+Every elementary signal additionally takes `<applies_to_dead>0|1</applies_to_dead>`. If it is omitted, the signal does not apply to dead cells.
 
 `linear` and `heaviside` accept a child `<type>increasing|decreasing</type>`
 element that controls the direction of the transformer. The default is
@@ -281,15 +281,11 @@ same parent.
 
 Semantics:
 
-- **Optional on input.** A file with no `id` attributes parses identically
-  to the previous schema; sibling signals with the same name are kept as
-  distinct typed objects (by position).
-- **Auto-assigned on write.** `writeXMLRules` (typed-tree overload) and the
-  HTML explorer's "Save XML" button auto-assign the smallest unused
-  positive integer per identity group when there's a sibling collision.
-  Files round-trip stably.
-- **Explicit ids are preserved.** If you set `id` on a typed signal, the
-  writer emits exactly that value.
+- **Optional on input, and not kept.** Sibling signals with the same name
+  are kept as distinct signals, by position. An `id` in a file is not part
+  of the rules that are read.
+- **Assigned on write.** `writeRules` and the HTML explorer's "Save XML"
+  button number the siblings that share a name or a composite type, from 1.
 - **Not needed when unique.** A single occurrence of a name within its
   parent does not get an `id`.
 
@@ -337,6 +333,11 @@ and parser walk these recursively.
     <decreasing_signals/>
 </behavior>
 ```
+
+A nested mediator needs its own `<base_value>`, since it has no behavior to
+take one from. A `<max_response>` inside a nested aggregator has no effect
+and is ignored with a warning: the limits of a rule belong to the two sides
+of a mediator.
 
 The expected user workflow is still the original two-layer shape (a
 `decreasing_dominant` mediator over `multivariate_hill` aggregators over
