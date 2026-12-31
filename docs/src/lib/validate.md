@@ -15,6 +15,7 @@ By default the file is checked against what PhysiCell reads; pass
 
 ```@docs
 validateRulesXML
+PHYSICELL_PROFILE
 ```
 
 ## Checks on parsed values
