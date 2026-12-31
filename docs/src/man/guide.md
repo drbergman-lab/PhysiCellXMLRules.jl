@@ -30,9 +30,9 @@ exposes these workflows on top of that standard:
 | Function                                  | Purpose                                                                     |
 |-------------------------------------------|-----------------------------------------------------------------------------|
 | [`writeRules`](@ref)                      | Write rules as XML, or as an annotated CSV for a `.csv` path.               |
-| [`parseRulesXML`](@ref)                   | Read an XML rules file into a `Rules`, one `BehaviorRuleset` per cell type. |
-| [`readRules`](@ref)                       | Read a CSV or XML rules file into the same types.                           |
-| [`validateRulesXML`](@ref)                | Validate an XML rules file and return a [`ValidationReport`](@ref).         |
+| [`readRules`](@ref)                       | Read an XML or CSV rules file into a `Rules`, one `BehaviorRuleset` per cell type. |
+| [`validateRulesFile`](@ref)               | Validate an XML rules file and return a [`ValidationReport`](@ref).         |
+| [`PHYSICELL_PROFILE`](@ref)               | What PhysiCell reads of the rules, as the `profile` to validate against.    |
 | [`summarizeRules`](@ref)                  | Print a human-readable, indented summary of every behavior in a rules file. |
 | [`evaluateBehavior`](@ref)                | Compute the rule's output at given raw signal values.                       |
 | [`exportInteractiveHTML`](@ref)           | Write a single self-contained HTML for browsing the rules in a browser.     |
@@ -63,11 +63,11 @@ custom mediators or aggregators, or accumulator/attenuator behaviors.
 using PhysiCellXMLRules
 
 # Validate first — collects multiple errors and warnings into one report.
-report = validateRulesXML("config/cell_rules.xml")
+report = validateRulesFile("config/cell_rules.xml"; profile=PHYSICELL_PROFILE)
 isvalid(report) || error("rules XML has problems:\n", report)
 
 # Read the rules.
-rulesets = parseRulesXML("config/cell_rules.xml")
+rulesets = readRules("config/cell_rules.xml")
 
 # Inspect a specific behavior.
 ruleset = rulesets[1]
@@ -80,9 +80,9 @@ rule.mediator.increasing.max_response
 summarizeRules("config/cell_rules.xml")
 ```
 
-[`parseRulesXML`](@ref) throws one error listing everything wrong with the
+[`readRules`](@ref) throws one error listing everything wrong with the
 file. When you want the findings as a report instead, use
-[`validateRulesXML`](@ref), which also includes warnings (e.g. an accumulator
+[`validateRulesFile`](@ref), which also includes warnings (e.g. an accumulator
 with no `<behavior_saturation>`).
 
 The types are those of
@@ -91,11 +91,11 @@ under [Rule types](../lib/rules.md).
 
 ## Saving an edited rules tree back to XML
 
-[`writeRules`](@ref) takes the rules that `parseRulesXML` returns. The rule types are immutable, so
+[`writeRules`](@ref) takes the rules that `readRules` returns. The rule types are immutable, so
 an edit builds a new rule from the parts of the old one:
 
 ```julia
-rules = parseRulesXML("config/cell_rules.xml")
+rules = readRules("config/cell_rules.xml")
 ruleset = rules[1]
 old = ruleset.rules[1]
 new = BehaviorRule(old.behavior, Mediator(; kind=:neutral, decreasing=old.mediator.decreasing,
@@ -152,7 +152,7 @@ Load `Plots` and a `BehaviorRule` becomes plottable directly:
 
 ```julia
 using Plots, PhysiCellXMLRules
-rulesets = parseRulesXML("config/cell_rules.xml")
+rulesets = readRules("config/cell_rules.xml")
 b = rulesets[1].rules[1]
 
 plot(b; vary="time")                       # 1D dose-response line

@@ -42,7 +42,7 @@ xmllint --schema behavior_rules-1.0.xsd --noout my_cell_rules.xml
 ## What the schema does *not* enforce
 
 These constraints can't be expressed in XSD 1.0 and remain the job of
-[`validateRulesXML`](@ref):
+[`validateRulesFile`](@ref):
 
 - The **discriminated child elements** of a `<signal>` based on its
   `type` attribute (e.g. `type="hill"` requires `<half_max>` and
@@ -58,6 +58,6 @@ These constraints can't be expressed in XSD 1.0 and remain the job of
   `<half_max>`.
 
 The recommended workflow is: schema validation as a fast structural
-gate (editors, CI), then [`validateRulesXML`](@ref) for the semantic
+gate (editors, CI), then [`validateRulesFile`](@ref) for the semantic
 checks above plus warnings (accumulator missing `<behavior_saturation>`,
 a `<type>` on a Hill signal, where it has no effect, etc.).

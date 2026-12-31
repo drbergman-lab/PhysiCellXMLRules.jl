@@ -223,7 +223,7 @@ understanding it is:
 ```julia
 using PhysiCellXMLRules
 
-report = validateRulesXML("config/cell_rules.xml")
+report = validateRulesFile("config/cell_rules.xml"; profile=PHYSICELL_PROFILE)
 println(report)             # surfaces any structural problems
 
 summarizeRules("config/cell_rules.xml")
@@ -303,7 +303,7 @@ From a REPL with `Plots` loaded:
 
 ```julia
 using Plots, PhysiCellXMLRules
-rs = parseRulesXML("test/assets/multi_signal_rules.xml")
+rs = readRules("test/assets/multi_signal_rules.xml")
 b = rs[1].rules[1]
 plot(b; vary=("oxygen", "pressure"),
        signal_ranges=Dict("oxygen"=>(0,40), "pressure"=>(0,1)))
@@ -320,7 +320,7 @@ is low.
 accumulator/attenuator) at any set of raw signal values:
 
 ```julia
-rs = parseRulesXML("test/assets/extended_cell_rules.xml")
+rs = readRules("test/assets/extended_cell_rules.xml")
 by = Dict(r.cell_type => r for r in rs)
 tent = by["tent"].rules[1]
 
@@ -339,13 +339,13 @@ editing the XML.
 ## Editing rules and saving them back
 
 `writeRules` is the inverse of
-`parseRulesXML`: what it writes reads back as the same rules, with `id`
+`readRules`: what it writes reads back as the same rules, with `id`
 attributes assigned to tell same-named siblings apart (see the
 [Features](@ref Features) page). The rule types are immutable, so an edit
 builds new rules from the parts of the old ones:
 
 ```julia
-rs = parseRulesXML("config/cell_rules.xml")
+rs = readRules("config/cell_rules.xml")
 # Double the increasing max response of every rule that has one
 double(b::Branch) = Branch(b.aggregator, isnothing(b.max_response) ? nothing : 2 * b.max_response)
 double(m::Mediator) = Mediator(; kind=mediatorType(m), decreasing=m.decreasing, increasing=double(m.increasing), base_value=m.base_value)

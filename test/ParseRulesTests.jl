@@ -2,8 +2,8 @@ using PhysiCellXMLRules, Test
 
 const _FIXTURE = joinpath(@__DIR__, "assets", "extended_cell_rules.xml")
 
-@testset "parseRulesXML — extended_cell_rules.xml" begin
-    rulesets = parseRulesXML(_FIXTURE)
+@testset "readRules — extended_cell_rules.xml" begin
+    rulesets = readRules(_FIXTURE)
     @test length(rulesets) > 0
     @test all(rs -> rs isa BehaviorRuleset, rulesets)
 
@@ -40,7 +40,7 @@ const _FIXTURE = joinpath(@__DIR__, "assets", "extended_cell_rules.xml")
     @test sig.input.value == 60.0
 end
 
-@testset "parseRulesXML — name normalisation" begin
+@testset "readRules — name normalisation" begin
     # CamelCase, snake_case, and space-separated names should all parse.
     mktemp() do path, io
         write(io, """
@@ -63,13 +63,13 @@ end
         </behavior_rulesets>
         """)
         close(io)
-        rulesets = parseRulesXML(path)
+        rulesets = readRules(path)
         @test mediatorType(rulesets[1].rules[1].mediator) == :decreasing_dominant
         @test aggregatorType(rulesets[1].rules[1].mediator.increasing.aggregator) == :multivariate_hill
     end
 end
 
-@testset "parseRulesXML — <max_response> in a nested aggregator is ignored with a warning" begin
+@testset "readRules — <max_response> in a nested aggregator is ignored with a warning" begin
     mktemp() do path, io
         write(io, """
         <behavior_rulesets><behavior_ruleset name="c"><behavior name="b">
@@ -80,16 +80,16 @@ end
         </behavior></behavior_ruleset></behavior_rulesets>
         """)
         close(io)
-        m = (@test_logs (:warn, r"<max_response> has no effect") parseRulesXML(path))[1].rules[1].mediator
+        m = (@test_logs (:warn, r"<max_response> has no effect") readRules(path))[1].rules[1].mediator
         @test m.increasing.max_response == 1.0
         nested = m.increasing.aggregator.inputs[1]
         @test nested isa Aggregator
         @test aggregatorType(nested) == :sum
-        @test any(i -> i.kind == :no_effect, validateRulesXML(path).issues)
+        @test any(i -> i.kind == :no_effect, validateRulesFile(path; profile=PHYSICELL_PROFILE).issues)
     end
 end
 
-@testset "parseRulesXML — errors" begin
+@testset "readRules — errors" begin
     # Unknown signal type
     mktemp() do path, io
         write(io, """
@@ -99,7 +99,7 @@ end
         </behavior></behavior_ruleset></behavior_rulesets>
         """)
         close(io)
-        @test_throws ArgumentError parseRulesXML(path)
+        @test_throws ArgumentError readRules(path)
     end
 
     # Missing required half_max
@@ -112,6 +112,6 @@ end
         </behavior></behavior_ruleset></behavior_rulesets>
         """)
         close(io)
-        @test_throws ArgumentError parseRulesXML(path)
+        @test_throws ArgumentError readRules(path)
     end
 end

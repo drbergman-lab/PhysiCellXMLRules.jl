@@ -7,10 +7,10 @@ const _RT_FIXTURES = [
 
 @testset "writeRules — parse → write → parse round-trip" begin
     for src in _RT_FIXTURES
-        rulesets = parseRulesXML(src)
+        rulesets = readRules(src)
         out = joinpath(@__DIR__, "roundtrip_$(basename(src))")
         writeRules(out, rulesets; force=true)
-        round = parseRulesXML(out)
+        round = readRules(out)
         @test round == rulesets
     end
 end
@@ -20,7 +20,7 @@ end
     # On write, the writer must auto-assign ids 1..4 so the XML is
     # unambiguous and re-parses to four distinct signals.
     src = joinpath(@__DIR__, "assets", "extended_cell_rules.xml")
-    rulesets = parseRulesXML(src)
+    rulesets = readRules(src)
     out = joinpath(@__DIR__, "roundtrip_ids_extended.xml")
     writeRules(out, rulesets; force=true)
 
@@ -31,7 +31,7 @@ end
     # A signal whose name is unique among its siblings gets no id, and the
     # four same-named signals read back as four.
     @test count("id=", xml_text) == count(r"id=\"[1-4]\"", xml_text)
-    round = parseRulesXML(out)
+    round = readRules(out)
     @test round == rulesets
     by = Dict(rs.cell_type => rs for rs in round)
     @test length(by["mean_aggregator"].rules[1].mediator.increasing.aggregator.inputs) == 4
@@ -46,14 +46,14 @@ end
         <signal name="time" type="heaviside" id="7"><threshold>10.0</threshold></signal>
         <signal name="time" type="heaviside" id="12"><threshold>20.0</threshold></signal>
         </increasing_signals></behavior></behavior_ruleset></behavior_rulesets>""")
-        rules = parseRulesXML(src)
+        rules = readRules(src)
         @test [s.threshold for s in rules[1].rules[1].mediator.increasing.aggregator.inputs] == [10.0, 20.0]
         out = joinpath(dir, "ids_out.xml")
         writeRules(out, rules)
         xml_text = read(out, String)
         @test occursin("id=\"1\"", xml_text) && occursin("id=\"2\"", xml_text)
         @test !occursin("id=\"7\"", xml_text)
-        @test parseRulesXML(out) == rules
+        @test readRules(out) == rules
     end
 end
 
@@ -92,14 +92,14 @@ end
         write(src, xml)
 
         #! the <max_response> of the nested aggregator has no effect and is not kept
-        rules = @test_logs (:warn, r"<max_response> has no effect") parseRulesXML(src)
+        rules = @test_logs (:warn, r"<max_response> has no effect") readRules(src)
         branch = rules[1].rules[1].mediator.increasing
         @test branch.max_response == 1.0
         @test [aggregatorType(s) for s in branch.aggregator.inputs] == [:max, :min]
 
         out = joinpath(dir, "nested_max_response_roundtrip.xml")
         writeRules(out, rules; force=true)
-        @test (@test_logs parseRulesXML(out)) == rules
+        @test (@test_logs readRules(out)) == rules
         @test count("<max_response>", read(out, String)) == 1
 
         io = IOBuffer()

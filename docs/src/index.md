@@ -10,15 +10,15 @@ PhysiCellXMLRules defines, parses, validates, and converts the XML rules
 format consumed by the [extended PhysiCell rules
 grammar](https://github.com/drbergman/PhysiCell/). The package lets you:
 
-- [`readRules`](@ref) and [`writeRules`](@ref) — read and write a rules file,
-  as XML or as PhysiCell's CSV (with the CSV package loaded), which converts
-  one to the other
-- [`parseRulesXML`](@ref) — read an XML rules file into the rule types of
+- [`readRules`](@ref) and [`writeRules`](@ref) — read a rules file into the
+  rule types of
   [BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl)
   (`Rules` → `BehaviorRuleset` → `BehaviorRule` → `Mediator` →
-  `Aggregator` → signals)
-- [`validateRulesXML`](@ref) — check that a rules XML file conforms to the
-  standard and surface common modelling pitfalls
+  `Aggregator` → signals) and write it back, as XML or as PhysiCell's CSV
+  (with the CSV package loaded), which converts one to the other
+- [`validateRulesFile`](@ref) — check that a rules XML file conforms to the
+  standard, or with `profile=PHYSICELL_PROFILE` to what PhysiCell reads, and
+  surface common modelling pitfalls
 - [`summarizeRules`](@ref) — print a human-readable tree view of every
   behavior in a rules XML file
 - [`evaluateBehavior`](@ref) — compute the rule's output (behavior value

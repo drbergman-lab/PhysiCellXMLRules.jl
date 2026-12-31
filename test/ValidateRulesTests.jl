@@ -2,37 +2,37 @@ using PhysiCellXMLRules, Test
 
 const _FIXTURE = joinpath(@__DIR__, "assets", "extended_cell_rules.xml")
 
-@testset "validateRulesXML — fixture is valid" begin
-    report = validateRulesXML(_FIXTURE)
+@testset "validateRulesFile — fixture is valid" begin
+    report = validateRulesFile(_FIXTURE; profile=PHYSICELL_PROFILE)
     @test isvalid(report)
 end
 
-@testset "validateRulesXML — missing file" begin
-    report = validateRulesXML("does_not_exist.xml")
+@testset "validateRulesFile — missing file" begin
+    report = validateRulesFile("does_not_exist.xml"; profile=PHYSICELL_PROFILE)
     @test !isvalid(report)
     @test occursin("not found", report.issues[1].message)
 end
 
-@testset "validateRulesXML — bad XML" begin
+@testset "validateRulesFile — bad XML" begin
     mktemp() do path, io
         write(io, "<unfinished>")
         close(io)
-        report = validateRulesXML(path)
+        report = validateRulesFile(path; profile=PHYSICELL_PROFILE)
         @test !isvalid(report)
     end
 end
 
-@testset "validateRulesXML — wrong root" begin
+@testset "validateRulesFile — wrong root" begin
     mktemp() do path, io
         write(io, "<?xml version=\"1.0\"?><wrong/>")
         close(io)
-        report = validateRulesXML(path)
+        report = validateRulesFile(path; profile=PHYSICELL_PROFILE)
         @test !isvalid(report)
         @test occursin("root element", report.issues[1].message)
     end
 end
 
-@testset "validateRulesXML — per-behavior error accumulation" begin
+@testset "validateRulesFile — per-behavior error accumulation" begin
     # Two bad behaviors in one file: both should be reported.
     mktemp() do path, io
         write(io, """
@@ -51,13 +51,13 @@ end
         </behavior_rulesets>
         """)
         close(io)
-        report = validateRulesXML(path)
+        report = validateRulesFile(path; profile=PHYSICELL_PROFILE)
         @test !isvalid(report)
         @test count(i -> i.severity == :error, report.issues) == 2
     end
 end
 
-@testset "validateRulesXML — semantic warnings" begin
+@testset "validateRulesFile — semantic warnings" begin
     # Accumulator without behavior_saturation and with positive base_value
     mktemp() do path, io
         write(io, """
@@ -76,13 +76,13 @@ end
         </behavior_ruleset></behavior_rulesets>
         """)
         close(io)
-        report = validateRulesXML(path)
+        report = validateRulesFile(path; profile=PHYSICELL_PROFILE)
         @test isvalid(report)  # warnings only, not errors
         @test count(i -> i.severity == :warning, report.issues) >= 2
     end
 end
 
-@testset "validateRulesXML — a direction on a Hill signal has no effect" begin
+@testset "validateRulesFile — a direction on a Hill signal has no effect" begin
     mktemp() do path, io
         write(io, """
         <behavior_rulesets><behavior_ruleset name="c"><behavior name="b">
@@ -94,7 +94,7 @@ end
         </behavior></behavior_ruleset></behavior_rulesets>
         """)
         close(io)
-        report = validateRulesXML(path)
+        report = validateRulesFile(path; profile=PHYSICELL_PROFILE)
         @test isvalid(report)
         @test any(i -> i.kind == :no_effect, report.issues)
     end
