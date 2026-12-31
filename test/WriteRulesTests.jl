@@ -1,4 +1,4 @@
-using CSV, DataFrames, PhysiCellXMLRules, LightXML
+using PhysiCellXMLRules, LightXML
 
 csv_text = """
 // rules

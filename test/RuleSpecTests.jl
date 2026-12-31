@@ -7,7 +7,7 @@ import BehaviorRules
                  :validateHillParameters, :validateLinearParameters, :validateHeavisideParameters, :validateResponseLimits,
                  :validateBehaviorEndpoints, :throwOnError, :partialHillResponse, :saturatingResponse, :hillResponse,
                  :linearResponse, :heavisideResponse, :referenceDifference, :aggregateResponse, :mediateResponse,
-                 :UnsupportedRuleError)
+                 :UnsupportedRuleError, :readCSVRules, :UnsupportedSignalTypeError, :evaluateBehavior, :exportInteractiveHTML)
         @test Base.isexported(PhysiCellXMLRules, name)
         @test getfield(PhysiCellXMLRules, name) === getfield(BehaviorRules, name)
     end
@@ -36,7 +36,7 @@ _ruleSpecXML(signal) = """
             end
             #! an omitted <applies_to_dead> means false
             write(path, _ruleSpecXML(signalXML(type, required)))
-            @test !only(PhysiCellXMLRules.elementarySignals(parseRulesXML(path)[1].rules[1])).raw.applies_to_dead
+            @test isnothing(deadCellRule(parseRulesXML(path)[1].rules[1]))
         end
     end
 end

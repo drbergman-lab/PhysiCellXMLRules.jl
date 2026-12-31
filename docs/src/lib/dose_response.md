@@ -10,7 +10,10 @@ signals and collecting `evaluateBehavior` outputs. Used by the
 documented here for users building their own visualisations on top of
 [`evaluateBehavior`](@ref).
 
+These functions are defined in
+[BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl).
+
 ```@autodocs
-Modules = [PhysiCellXMLRules]
+Modules = [BehaviorRules]
 Pages = ["dose_response.jl"]
 ```

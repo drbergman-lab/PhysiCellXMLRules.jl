@@ -13,3 +13,7 @@ setters, and are not nested.
 ```@docs
 exportCSVRules
 ```
+
+`exportCSVRules` writes the file with [`writeCSVRules`](@ref), which is
+defined in [BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl)
+and exported from this package as well.

@@ -11,6 +11,17 @@ the XML can:
 - attenuator and accumulator behaviors (only setters)
 
 ```@docs
-readCSVRules
 writeXMLRules
+```
+
+## CSV files
+
+These are defined in
+[BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl) and
+exported from this package as well, which loads the CSV package that
+[`readCSVRules`](@ref) needs.
+
+```@autodocs
+Modules = [BehaviorRules]
+Pages = ["csv.jl"]
 ```

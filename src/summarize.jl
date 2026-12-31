@@ -70,16 +70,28 @@ end
 _summarizeSignal(io::IO, s::ConstantSignal, depth::Int) = println(io, "  "^depth, "constant ", s.value)
 
 function _summarizeSignal(io::IO, s::AbstractSignal, depth::Int)
-    e = _elementary(s)
-    if isnothing(e)
+    named = _namedSignal(s)
+    if isnothing(named)
         #! a transformer of another signal: its own line, then what it transforms
         println(io, "  "^depth, _describeTransformer(s), " of")
         return _summarizeSignal(io, s.input, depth + 1)
     end
-    reference = isnothing(e.reference) ? "" : ", reference=$(_direction(isIncreasing(e.reference))) from $(e.reference.value)"
-    println(io, "  "^depth, "signal \"", e.raw.name, "\": ", _describeTransformer(s),
-            "  [applies_to_dead=", e.raw.applies_to_dead, reference, "]")
+    raw, reference = named
+    from = isnothing(reference) ? "" : ", reference=$(_direction(isIncreasing(reference))) from $(reference.value)"
+    println(io, "  "^depth, "signal \"", raw.name, "\": ", _describeTransformer(s),
+            "  [applies_to_dead=", raw.applies_to_dead, from, "]")
 end
+
+#=
+The raw signal and the reference (or `nothing`) of one transformer of one named
+signal, which has a line of its own. `nothing` for a transformer of another signal.
+=#
+_namedSignal(s::RawSignal) = (s, nothing)
+_namedSignal(s::Reference) = s.input isa RawSignal ? (s.input, s) : nothing
+_namedSignal(s::Union{PartialHill,Hill}) = s.input isa Union{RawSignal,Reference} ? _namedSignal(s.input) : nothing
+_namedSignal(s::Union{Linear,Heaviside}) = s.input isa RawSignal ? (s.input, nothing) : nothing
+
+_direction(increasing::Bool) = increasing ? "increasing" : "decreasing"
 
 _describeTransformer(s::PartialHill) = "PartialHill(half_max=$(s.half_max), hill_power=$(s.hill_power))"
 _describeTransformer(s::Hill) = "Hill(half_max=$(s.half_max), hill_power=$(s.hill_power))"
