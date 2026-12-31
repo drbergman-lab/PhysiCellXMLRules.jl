@@ -29,14 +29,14 @@ _ruleSpecXML(signal) = """
             required, optional = elementNames(type)
             #! the optional <signal> is the other way to give the input, in place of the name
             write(path, _ruleSpecXML(signalXML(type, (required..., filter(!=("signal"), optional)...))))
-            @test isempty(validateRulesXML(path))
+            @test isempty(validateRulesFile(path; profile=PHYSICELL_PROFILE))
             for omitted in required
                 write(path, _ruleSpecXML(signalXML(type, filter(!=(omitted), required))))
-                @test_throws ArgumentError parseRulesXML(path)
+                @test_throws ArgumentError readRules(path)
             end
             #! an omitted <applies_to_dead> means false
             write(path, _ruleSpecXML(signalXML(type, required)))
-            signal = only(parseRulesXML(path)[1].rules[1].mediator.increasing.aggregator.inputs)
+            signal = only(readRules(path)[1].rules[1].mediator.increasing.aggregator.inputs)
             @test !(signal isa RawSignal ? signal : signal.input).applies_to_dead
         end
     end
@@ -46,9 +46,9 @@ end
     mktempdir() do dir
         path = joinpath(dir, "rules.xml")
         write(path, """<behavior_rulesets><behavior_ruleset name="c"><behavior name="b"><base_value>2.0</base_value></behavior></behavior_ruleset></behavior_rulesets>""")
-        behavior = only((@test_logs (:warn, r"no signals") parseRulesXML(path))[1].rules)
+        behavior = only((@test_logs (:warn, r"no signals") readRules(path))[1].rules)
         @test behavior.mediator.base_value == 2.0
-        report = @test_logs validateRulesXML(path)
+        report = @test_logs validateRulesFile(path; profile=PHYSICELL_PROFILE)
         @test isvalid(report) && any(i -> occursin("no signals", i.message), report.issues)
     end
 end
@@ -58,8 +58,8 @@ end
         path_to_xml, path_to_csv = joinpath(dir, "rules.xml"), joinpath(dir, "rules.csv")
         for type in ("step", "Switch")
             write(path_to_xml, _ruleSpecXML("""<signal name="x" type="$type"><threshold>1.0</threshold><applies_to_dead>0</applies_to_dead></signal>"""))
-            @test isvalid(validateRulesXML(path_to_xml))
-            signal = only(parseRulesXML(path_to_xml)[1].rules[1].mediator.increasing.aggregator.inputs)
+            @test isvalid(validateRulesFile(path_to_xml; profile=PHYSICELL_PROFILE))
+            signal = only(readRules(path_to_xml)[1].rules[1].mediator.increasing.aggregator.inputs)
             @test signal isa Heaviside
             xmlToCSV(path_to_csv, path_to_xml; force=true)
             @test "c,x,increases (heaviside),b,1.0,1.0,,0" in readlines(path_to_csv)

@@ -10,11 +10,10 @@ reported, not only the first, along with warnings such as an accumulator
 without `<behavior_saturation>` or a `<type>` on a Hill signal, where it has
 no effect.
 
-By default the file is checked against what PhysiCell reads; pass
-`profile=FULL_PROFILE` to allow everything in the standard.
+[`validateRulesFile`](@ref) checks against everything in the standard by
+default; pass `profile=PHYSICELL_PROFILE` to check against what PhysiCell reads.
 
 ```@docs
-validateRulesXML
 PHYSICELL_PROFILE
 ```
 

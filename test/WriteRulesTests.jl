@@ -78,7 +78,7 @@ mediator = Mediator(; decreasing=Branch([decreasing_signal_1, decreasing_signal_
 writeRules("./test_super_advanced.xml", Rules([BehaviorRuleset(cell_type, [BehaviorRule(behavior_name, mediator)])]))
 
 #! the rules of a CSV are those of the XML written from it
-@test readRules("./cell_rules_advanced.csv") == parseRulesXML("./test_advanced.xml")
+@test readRules("./cell_rules_advanced.csv") == readRules("./test_advanced.xml")
 
 #! rows for one behavior must agree on the max response of a side
 open("cell_rules_two_max_responses.csv", "w") do f
