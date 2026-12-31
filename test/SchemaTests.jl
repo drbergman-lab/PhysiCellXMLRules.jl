@@ -32,7 +32,7 @@ else
         mktempdir() do dir
             path_to_csv, path_to_xml = joinpath(dir, "rules.csv"), joinpath(dir, "rules.xml")
             write(path_to_csv, "c,(decreasing) x (from 5.0),increases,b,2.0,0.5,4.0,0\nc,y,decreases (linear),b,0.0,0.5,1.2,1\n")
-            writeXMLRules(path_to_xml, path_to_csv)
+            csvToXML(path_to_xml, path_to_csv)
             code, _, err = _xmllint(["--schema", _XSD, "--noout", path_to_xml])
             @test code == 0
             code == 0 || @info err

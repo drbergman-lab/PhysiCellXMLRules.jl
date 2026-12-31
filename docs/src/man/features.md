@@ -284,7 +284,7 @@ Semantics:
 - **Optional on input, and not kept.** Sibling signals with the same name
   are kept as distinct signals, by position. An `id` in a file is not part
   of the rules that are read.
-- **Assigned on write.** `writeXMLRules` and the HTML explorer's "Save XML"
+- **Assigned on write.** `writeRules` and the HTML explorer's "Save XML"
   button number the siblings that share a name or a composite type, from 1.
 - **Not needed when unique.** A single occurrence of a name within its
   parent does not get an `id`.

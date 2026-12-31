@@ -61,11 +61,11 @@ end
             @test isvalid(validateRulesXML(path_to_xml))
             signal = only(parseRulesXML(path_to_xml)[1].rules[1].mediator.increasing.aggregator.inputs)
             @test signal isa Heaviside
-            exportCSVRules(path_to_csv, path_to_xml; force=true)
+            xmlToCSV(path_to_csv, path_to_xml; force=true)
             @test "c,x,increases (heaviside),b,1.0,1.0,,0" in readlines(path_to_csv)
         end
         write(path_to_csv, "c,x,increases (step),b,1.0,1.0,,0\n")
-        writeXMLRules(path_to_xml, path_to_csv; force=true)
+        csvToXML(path_to_xml, path_to_csv; force=true)
         @test occursin("type=\"heaviside\"", read(path_to_xml, String))
     end
 end

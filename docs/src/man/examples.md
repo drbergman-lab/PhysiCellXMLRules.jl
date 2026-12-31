@@ -226,10 +226,10 @@ using PhysiCellXMLRules
 report = validateRulesXML("config/cell_rules.xml")
 println(report)             # surfaces any structural problems
 
-summarizeRulesXML("config/cell_rules.xml")
+summarizeRules("config/cell_rules.xml")
 ```
 
-A truncated sample of `summarizeRulesXML` against the fixture above:
+A truncated sample of `summarizeRules` against the fixture above:
 
 ```
 cell_type: increasing_partial_hill
@@ -338,7 +338,7 @@ editing the XML.
 
 ## Editing rules and saving them back
 
-`writeXMLRules` also takes rules, and is then the inverse of
+`writeRules` is the inverse of
 `parseRulesXML`: what it writes reads back as the same rules, with `id`
 attributes assigned to tell same-named siblings apart (see the
 [Features](@ref Features) page). The rule types are immutable, so an edit
@@ -352,7 +352,7 @@ double(m::Mediator) = Mediator(; kind=mediatorType(m), decreasing=m.decreasing, 
 double(r::BehaviorRule) = BehaviorRule(r.behavior, double(r.mediator); type=ruleType(r),
                                        behavior_base=r.behavior_base, behavior_saturation=r.behavior_saturation)
 edited = [BehaviorRuleset(r.cell_type, double.(r.rules)) for r in rs]
-writeXMLRules("config/cell_rules.modified.xml", edited; force=true)
+writeRules("config/cell_rules.modified.xml", Rules(edited); force=true)
 ```
 
 ## Opening the interactive explorer

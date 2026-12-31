@@ -29,12 +29,11 @@ exposes these workflows on top of that standard:
 
 | Function                                  | Purpose                                                                     |
 |-------------------------------------------|-----------------------------------------------------------------------------|
-| [`writeXMLRules`](@ref)                   | CSV → XML, or rules built in Julia → XML.                                   |
-| [`exportCSVRules`](@ref)                  | Export a (possibly hierarchical) XML rules file to an annotated CSV.        |
+| [`writeRules`](@ref)                      | Write rules as XML, or as an annotated CSV for a `.csv` path.               |
 | [`parseRulesXML`](@ref)                   | Read an XML rules file into a `Rules`, one `BehaviorRuleset` per cell type. |
 | [`readRules`](@ref)                       | Read a CSV or XML rules file into the same types.                           |
 | [`validateRulesXML`](@ref)                | Validate an XML rules file and return a [`ValidationReport`](@ref).         |
-| [`summarizeRulesXML`](@ref)               | Print a human-readable, indented summary of every behavior in a rules XML.  |
+| [`summarizeRules`](@ref)                  | Print a human-readable, indented summary of every behavior in a rules file. |
 | [`evaluateBehavior`](@ref)                | Compute the rule's output at given raw signal values.                       |
 | [`exportInteractiveHTML`](@ref)           | Write a single self-contained HTML for browsing the rules in a browser.     |
 | Plots recipe                              | `plot(behavior; vary=…)` for 1D/2D dose-response (loaded with `Plots`).     |
@@ -46,12 +45,13 @@ The full list of XML elements, attributes, and acceptable values is on the
 ## Converting CSV ↔ XML
 
 ```julia
-using PhysiCellXMLRules
-writeXMLRules("rules.xml", "rules.csv")     # CSV → XML
-exportCSVRules("rules.csv", "rules.xml")    # XML → annotated CSV
+using PhysiCellXMLRules, CSV
+writeRules("rules.xml", readRules("rules.csv"))    # CSV → XML
+writeRules("rules.csv", readRules("rules.xml"))    # XML → annotated CSV
 ```
 
-`exportCSVRules` adds a comment header and a per-cell-type / per-behavior tree
+[`readRules`](@ref) and [`writeRules`](@ref) go by the extension of the file,
+and a `.csv` file needs the CSV package loaded. Writing a CSV adds a comment header and a per-cell-type / per-behavior tree
 of comments above each row, so the CSV doubles as a human-readable
 description of the XML. The CSV format is a strict subset of the XML format,
 so the conversion can be lossy when the XML contains hierarchical signals,
@@ -77,7 +77,7 @@ aggregatorType(rule.mediator.increasing.aggregator)  # e.g. :multivariate_hill
 rule.mediator.increasing.max_response
 
 # Or print a tree view of the whole file.
-summarizeRulesXML("config/cell_rules.xml")
+summarizeRules("config/cell_rules.xml")
 ```
 
 [`parseRulesXML`](@ref) throws one error listing everything wrong with the
@@ -91,8 +91,7 @@ under [Rule types](../lib/rules.md).
 
 ## Saving an edited rules tree back to XML
 
-`writeXMLRules` takes either a CSV path or rules: what `parseRulesXML`
-returns, or a vector of `BehaviorRuleset`. The rule types are immutable, so
+[`writeRules`](@ref) takes the rules that `parseRulesXML` returns. The rule types are immutable, so
 an edit builds a new rule from the parts of the old one:
 
 ```julia
@@ -102,7 +101,7 @@ old = ruleset.rules[1]
 new = BehaviorRule(old.behavior, Mediator(; kind=:neutral, decreasing=old.mediator.decreasing,
                                             increasing=old.mediator.increasing, base_value=old.mediator.base_value))
 edited = [BehaviorRuleset(ruleset.cell_type, [new; ruleset.rules[2:end]]); rules[2:end]]
-writeXMLRules("config/cell_rules.modified.xml", edited; force=true)
+writeRules("config/cell_rules.modified.xml", Rules(edited); force=true)
 ```
 
 The writer assigns `id` attributes when sibling signals share a name

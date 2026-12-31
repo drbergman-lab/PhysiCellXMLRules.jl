@@ -5,19 +5,19 @@ version = "0.4.0"
 
 [deps]
 BehaviorRules = "c7809309-64f3-4698-bfc4-60f6a27be41f"
-CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
 Reexport = "189a3867-3050-52da-a836-e630ba90ab69"
 
 [compat]
-BehaviorRules = "0.2"
+BehaviorRules = "0.2.1"
 CSV = "0.10.15, 1"
 LightXML = "0.9.1"
 Reexport = "1"
 julia = "1.10"
 
 [extras]
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
 LightXML = "9c8b4983-aa76-5018-a973-4c85ecc9e179"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["LightXML", "Test"]
+test = ["CSV", "LightXML", "Test"]

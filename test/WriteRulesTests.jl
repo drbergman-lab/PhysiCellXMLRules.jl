@@ -18,7 +18,7 @@ open("cell_rules.csv", "w") do f
     write(f, csv_text)
 end
 
-writeXMLRules("./test.xml", "./cell_rules.csv")
+csvToXML("./test.xml", "./cell_rules.csv")
 n_rules = readchomp(`grep -c "<signal" ./test.xml`) |> x->parse(Int, x)
 @test n_rules == countlines(IOBuffer(csv_text)) - 2
 xml_lines = readlines("./test.xml")
@@ -30,7 +30,7 @@ open("cell_rules_empty.csv", "w") do f
     write(f, "")
 end
 
-writeXMLRules("./test_empty.xml", "./cell_rules_empty.csv")
+csvToXML("./test_empty.xml", "./cell_rules_empty.csv")
 n_lines = open("./test_empty.xml", "r") do f; countlines(f); end
 @test n_lines == 2 # the encoding line and the </hypothesis_rulesets> line
 
@@ -39,7 +39,7 @@ open("cell_rules_emptyish.csv", "w") do f
     write(f, "//\n")
 end
 
-writeXMLRules("./test_emptyish.xml", "./cell_rules_emptyish.csv")
+csvToXML("./test_emptyish.xml", "./cell_rules_emptyish.csv")
 n_lines = open("./test_emptyish.xml", "r") do f; countlines(f); end
 @test n_lines == 2 # the encoding line and the </hypothesis_rulesets> line
 
@@ -58,7 +58,7 @@ open("cell_rules_advanced.csv", "w") do f
     write(f, csv_text)
 end
 
-writeXMLRules("./test_advanced.xml", "./cell_rules_advanced.csv")
+csvToXML("./test_advanced.xml", "./cell_rules_advanced.csv")
 
 #! test hierarchical rules
 cell_type = "cd8"
@@ -75,7 +75,7 @@ aggregator = Aggregator([Linear("contact with cancer", 0.8, 2.2)])
 min, base, max = 0.1, 0.5, 1.2
 mediator = Mediator(; decreasing=Branch([decreasing_signal_1, decreasing_signal_2], min),
                       increasing=Branch([aggregator], max), base_value=base)
-writeXMLRules("./test_super_advanced.xml", [BehaviorRuleset(cell_type, [BehaviorRule(behavior_name, mediator)])])
+writeRules("./test_super_advanced.xml", Rules([BehaviorRuleset(cell_type, [BehaviorRule(behavior_name, mediator)])]))
 
 #! the rules of a CSV are those of the XML written from it
 @test readRules("./cell_rules_advanced.csv") == parseRulesXML("./test_advanced.xml")
@@ -112,12 +112,12 @@ open("exported_cell_rules.csv", "w") do f
     write(f, csv_text)
 end
 
-writeXMLRules("./test_on_exported.xml", "./exported_cell_rules.csv")
+csvToXML("./test_on_exported.xml", "./exported_cell_rules.csv")
 n_rules = readchomp(`grep -c "<signal" ./test_on_exported.xml`) |> x->parse(Int, x)
 @test n_rules == 4 #! the number of rules in the csv file
 
-@test_throws AssertionError writeXMLRules("./test_on_exported.xml", "./exported_cell_rules.csv")
-writeXMLRules("./test_on_exported.xml", "./exported_cell_rules.csv"; force=true)
+@test_throws ArgumentError csvToXML("./test_on_exported.xml", "./exported_cell_rules.csv")
+csvToXML("./test_on_exported.xml", "./exported_cell_rules.csv"; force=true)
 
 #! test bad csv
 csv_text = """
@@ -127,4 +127,4 @@ cell_type_1,pressure,decreases,cycle entry,0,0.5,4
 open("bad_cell_rules.csv", "w") do f
     write(f, csv_text)
 end
-@test_throws AssertionError writeXMLRules("./test_bad_exported.xml", "./bad_cell_rules.csv")
+@test_throws AssertionError csvToXML("./test_bad_exported.xml", "./bad_cell_rules.csv")

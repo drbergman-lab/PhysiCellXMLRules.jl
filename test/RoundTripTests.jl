@@ -5,11 +5,11 @@ const _RT_FIXTURES = [
     joinpath(@__DIR__, "assets", "multi_signal_rules.xml"),
 ]
 
-@testset "writeXMLRules(rulesets) — parse → write → parse round-trip" begin
+@testset "writeRules — parse → write → parse round-trip" begin
     for src in _RT_FIXTURES
         rulesets = parseRulesXML(src)
         out = joinpath(@__DIR__, "roundtrip_$(basename(src))")
-        writeXMLRules(out, rulesets; force=true)
+        writeRules(out, rulesets; force=true)
         round = parseRulesXML(out)
         @test round == rulesets
     end
@@ -22,7 +22,7 @@ end
     src = joinpath(@__DIR__, "assets", "extended_cell_rules.xml")
     rulesets = parseRulesXML(src)
     out = joinpath(@__DIR__, "roundtrip_ids_extended.xml")
-    writeXMLRules(out, rulesets; force=true)
+    writeRules(out, rulesets; force=true)
 
     xml_text = read(out, String)
     @test occursin("id=\"1\"", xml_text)
@@ -49,7 +49,7 @@ end
         rules = parseRulesXML(src)
         @test [s.threshold for s in rules[1].rules[1].mediator.increasing.aggregator.inputs] == [10.0, 20.0]
         out = joinpath(dir, "ids_out.xml")
-        writeXMLRules(out, rules)
+        writeRules(out, rules)
         xml_text = read(out, String)
         @test occursin("id=\"1\"", xml_text) && occursin("id=\"2\"", xml_text)
         @test !occursin("id=\"7\"", xml_text)
@@ -98,12 +98,12 @@ end
         @test [aggregatorType(s) for s in branch.aggregator.inputs] == [:max, :min]
 
         out = joinpath(dir, "nested_max_response_roundtrip.xml")
-        writeXMLRules(out, rules; force=true)
+        writeRules(out, rules; force=true)
         @test (@test_logs parseRulesXML(out)) == rules
         @test count("<max_response>", read(out, String)) == 1
 
         io = IOBuffer()
-        summarizeRulesXML(io, out)
+        summarizeRules(io, out)
         @test occursin("nested aggregator  [aggregator=max]", String(take!(io)))
 
         html_path = joinpath(dir, "nested_max_response.html")
