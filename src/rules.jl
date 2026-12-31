@@ -1,4 +1,13 @@
-export parseRulesXML, validateRulesXML
+export parseRulesXML, validateRulesXML, PHYSICELL_PROFILE
+
+"""
+    PHYSICELL_PROFILE
+
+The `BehaviorRules.RuleProfile` of rules that PhysiCell reads: no constant
+signals and no transformer of another signal. It is the default profile of
+[`validateRulesXML`](@ref).
+"""
+const PHYSICELL_PROFILE = RuleProfile(; name="PhysiCell", signal_types=collect(elementarySignalTypes()), composition=false)
 
 """
     parseRulesXML(path_to_xml::AbstractString) -> BehaviorRules.Rules
@@ -20,7 +29,7 @@ function parseRulesXML(path_to_xml::AbstractString)
 end
 
 """
-    validateRulesXML(path_to_xml::AbstractString; profile=BehaviorRules.PHYSICELL_PROFILE) -> ValidationReport
+    validateRulesXML(path_to_xml::AbstractString; profile=PHYSICELL_PROFILE) -> ValidationReport
 
 Check a PhysiCell rules XML file and return a `ValidationReport`. The errors
 of every behavior are collected, so one bad behavior does not stop the others
