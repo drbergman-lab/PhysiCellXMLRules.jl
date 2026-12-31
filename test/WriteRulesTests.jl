@@ -1,4 +1,4 @@
-using CSV, DataFrames, PhysiCellXMLRules, LightXML
+using PhysiCellXMLRules, LightXML
 
 csv_text = """
 // rules
@@ -78,13 +78,13 @@ mediator = Mediator(; decreasing=Branch([decreasing_signal_1, decreasing_signal_
 writeXMLRules("./test_super_advanced.xml", [BehaviorRuleset(cell_type, [BehaviorRule(behavior_name, mediator)])])
 
 #! the rules of a CSV are those of the XML written from it
-@test readCSVRules("./cell_rules_advanced.csv") == parseRulesXML("./test_advanced.xml")
+@test readRules("./cell_rules_advanced.csv") == parseRulesXML("./test_advanced.xml")
 
 #! rows for one behavior must agree on the max response of a side
 open("cell_rules_two_max_responses.csv", "w") do f
     write(f, "c,x,increases,b,1.0,0.5,4.0,0\nc,y,increases,b,2.0,0.5,4.0,0\n")
 end
-@test_throws AssertionError readCSVRules("./cell_rules_two_max_responses.csv")
+@test_throws AssertionError readRules("./cell_rules_two_max_responses.csv")
 
 #! Test write on pseudo-exported csv
 csv_text = """

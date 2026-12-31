@@ -14,10 +14,6 @@ end
     include("./ParseRulesTests.jl")
     include("./ValidateRulesTests.jl")
     include("./SummarizeRulesTests.jl")
-    include("./EvaluateRulesTests.jl")
-    include("./RecipesTests.jl")
-    include("./HTMLTests.jl")
-    include("./MultiSignalTests.jl")
     include("./RoundTripTests.jl")
     include("./SchemaTests.jl")
 end

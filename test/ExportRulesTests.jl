@@ -74,12 +74,12 @@ save_file(xml_doc, "./test_elementary_unsupported_type.xml")
 
 #! a signal that is not one transformer of one named signal has no CSV row
 composed = Rules([BehaviorRuleset(cell_type, [BehaviorRule(behavior_name, Mediator(; increasing=Branch([Hill(Linear("pressure", 0.0, 1.0), 0.5, 2.0)], 1.0)))])])
-@test_throws PhysiCellXMLRules.UnsupportedSignalTypeError exportCSVRules("./test_composed.csv", composed)
+@test_throws UnsupportedSignalTypeError exportCSVRules("./test_composed.csv", composed)
 @test !isfile("./test_composed.csv")
 try
     exportCSVRules("./test_composed.csv", composed)
 catch e
-    @test e isa PhysiCellXMLRules.UnsupportedSignalTypeError
+    @test e isa UnsupportedSignalTypeError
     @test e.cell_type == cell_type
     @test e.behavior_name == behavior_name
     @test e.signal_name == "pressure"
@@ -87,7 +87,7 @@ catch e
     @test occursin("cannot be written as a CSV row", sprint(showerror, e))
 end
 
-#! test export with missing max_response in aggregator
+#! test export with missing max_response
 xml_doc = XMLDocument()
 xml_root = create_root(xml_doc, "behavior_rulesets")
 cell_type = "cd8"
@@ -106,7 +106,9 @@ set_content(e_hill_power_1, "2")
 e_applies_to_dead_1 = new_child(e_signal_1, "applies_to_dead")
 set_content(e_applies_to_dead_1, "0")
 save_file(xml_doc, "./test_missing_max_response.xml")
-exportCSVRules("./test_missing_max_response.csv", "./test_missing_max_response.xml")
+#! a CSV row must give a max response, so this is not written
+@test_throws "has no max response" exportCSVRules("./test_missing_max_response.csv", "./test_missing_max_response.xml")
+@test !isfile("./test_missing_max_response.csv")
 
 #! test applies_to_dead export
 function applies_to_dead_column(path_to_csv::AbstractString)

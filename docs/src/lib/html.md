@@ -11,7 +11,11 @@ user retune mediator scalars, transformer parameters, axis assignments,
 and signal-direction toggles live, and can save the (edited) rules back
 out as XML.
 
+The explorer is defined in
+[BehaviorRules.jl](https://github.com/drbergman-lab/BehaviorRules.jl) and
+exported from this package as well.
+
 ```@autodocs
-Modules = [PhysiCellXMLRules]
+Modules = [BehaviorRules]
 Pages = ["html.jl"]
 ```

@@ -32,7 +32,7 @@ exposes these workflows on top of that standard:
 | [`writeXMLRules`](@ref)                   | CSV → XML, or rules built in Julia → XML.                                   |
 | [`exportCSVRules`](@ref)                  | Export a (possibly hierarchical) XML rules file to an annotated CSV.        |
 | [`parseRulesXML`](@ref)                   | Read an XML rules file into a `Rules`, one `BehaviorRuleset` per cell type. |
-| [`readCSVRules`](@ref)                    | Read a CSV rules file into the same types.                                  |
+| [`readRules`](@ref)                       | Read a CSV or XML rules file into the same types.                           |
 | [`validateRulesXML`](@ref)                | Validate an XML rules file and return a [`ValidationReport`](@ref).         |
 | [`summarizeRulesXML`](@ref)               | Print a human-readable, indented summary of every behavior in a rules XML.  |
 | [`evaluateBehavior`](@ref)                | Compute the rule's output at given raw signal values.                       |
@@ -163,8 +163,8 @@ plot(b; vary="time",
        fixed=Dict("damage" => 0.2))
 ```
 
-`RecipesBase` is a *weak* dependency — no plotting deps for users who
-don't need them. The recipe is for the Plots ecosystem; Makie uses a
+The recipe comes from BehaviorRules.jl, where `RecipesBase` is a *weak*
+dependency — no plotting deps for users who don't need them. The recipe is for the Plots ecosystem; Makie uses a
 different recipe system and is not currently supported.
 
 ## Interactive HTML explorer

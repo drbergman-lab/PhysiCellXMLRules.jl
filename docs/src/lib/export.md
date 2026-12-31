@@ -10,6 +10,9 @@ the mediator, and the aggregators. Reading the CSV back therefore gives the
 same rules only when they use the default mediator and aggregators, are
 setters, and are not nested.
 
+Every row must give a max response, so a rule that leaves one to the simulator
+cannot be exported: it throws an `ArgumentError`.
+
 ```@docs
 exportCSVRules
 ```

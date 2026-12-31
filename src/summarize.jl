@@ -86,3 +86,18 @@ _describeTransformer(s::Hill) = "Hill(half_max=$(s.half_max), hill_power=$(s.hil
 _describeTransformer(::Union{RawSignal,Reference}) = "Identity"
 _describeTransformer(s::Linear) = "Linear($(_direction(isIncreasing(s))), signal_min=$(s.signal_min), signal_max=$(s.signal_max))"
 _describeTransformer(s::Heaviside) = "Heaviside($(_direction(isIncreasing(s))), threshold=$(s.threshold))"
+
+#=
+A transformer of one raw signal: the raw signal, and the reference if there is
+one. `nothing` for anything else, such as a transformer of an aggregator.
+=#
+function _elementary(s::AbstractSignal)
+    s isa RawSignal && return (raw=s, reference=nothing)
+    s isa Union{Reference,PartialHill,Hill,Linear,Heaviside} || return nothing
+    input = s.input
+    input isa RawSignal && return (raw=input, reference=s isa Reference ? s : nothing)
+    s isa Union{PartialHill,Hill} && input isa Reference && input.input isa RawSignal && return (raw=input.input, reference=input)
+    return nothing
+end
+
+_direction(increasing::Bool) = increasing ? "increasing" : "decreasing"

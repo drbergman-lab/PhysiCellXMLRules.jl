@@ -36,7 +36,8 @@ _ruleSpecXML(signal) = """
             end
             #! an omitted <applies_to_dead> means false
             write(path, _ruleSpecXML(signalXML(type, required)))
-            @test !only(PhysiCellXMLRules.elementarySignals(parseRulesXML(path)[1].rules[1])).raw.applies_to_dead
+            signal = only(parseRulesXML(path)[1].rules[1].mediator.increasing.aggregator.inputs)
+            @test !(signal isa RawSignal ? signal : signal.input).applies_to_dead
         end
     end
 end
